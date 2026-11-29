@@ -1,0 +1,31 @@
+# SAMAVESH discovery progress
+
+Document GOV-001 · v0.2 · 2026-11-29 · Second-stage review handover
+
+| Stage | Status and continuation |
+| --- | --- |
+| 0 · Access and baseline | Complete. Local checkout `github/samavesh`, clean `master` tracking `origin/master` before editing, SHA `590a76bbd6bd726ed7de03780abd89b3ace46905`. Fourth-edition PDF readable in the parent workspace. |
+| 1 · Repository discovery | Complete for this revision. Local tree/history, entry points, modules, dependency declarations, equipment routes, state, bugs and risks inventoried. |
+| 2 · Live application | Public audit complete. Landing, team, intake, material, catalog, Net CAPEX and all 18 equipment forms loaded. Deployment SHA and staging-only verification open. |
+| 3 · Engineering methodology | All 18 equipment routes traced to candidate book references or a documented gap. All 18 local Flask cases reproduced baseline arithmetic. Correlation validation, rights and engineering sign-off remain open. |
+| 4 · Discovery and clarification | Findings and unresolved access/decisions recorded. Checkout location resolved. |
+| 5 · Business and commercial | Draft report portfolio, comparison, pricing hypotheses, cost-to-serve and pilot plan complete. Buyer evidence and owner approval open. |
+| 6 · Product and MVP | Draft scope, 25-module inventory, requirements and report criteria complete. Pilot equipment family and buyer open. |
+| 7 · Architecture | Current source map and proposed service, schema, roles and pilot contract drafted. ADR approval open. |
+| 8 · Engineering and costing | Formula registry, India cost intelligence, uncertainty and classification recommendation drafted. Contemporary pricing and engineering approval open. |
+| 9 · Quality and operations | Tests, release gates, security, data protection, recovery and delivery drafts complete. Runtime and commercial clearance open. |
+| 10 · Development | P0–P3 tasks, dependencies and acceptance criteria drafted. Implementation approval open. |
+| 11 · Consistency and traceability | Local Markdown links and anchors, traceability rows, proposed API YAML and documentation-only Git status checked. |
+| 12 · Handover | Founder and technical summaries delivered in repository as a draft for review. |
+
+## Second-stage review and continuation
+
+Reviewed the 21 baseline files against the master directive. The [coverage matrix](docs/00-governance/DOCUMENTATION_COVERAGE.md) records all original sections and the follow-up requirements, with a file-level map for all 127 suggested paths. Documented the [energy-sign defect](docs/05-engineering/ENERGY_COST_SIGN_ANALYSIS.md), [plant cost and financial requirements](docs/06-cost-economics/PLANT_ESTIMATION_REQUIREMENTS.md), [equipment cases](docs/08-quality/EQUIPMENT_VALIDATION_CASES.md), and [platform pathway](docs/02-product/PLATFORM_PATHWAY.md). Owner-approved temporary Flask and NumPy Financial installation enabled 18 current route checks and four additional characterizations. Baseline reproduction is not an engineering release decision.
+
+Pending decisions and proposed next work are in the [decision brief](docs/11-management/OWNER_DECISIONS_AND_SPRINT.md). Highest priorities are engineering ownership, commercial usage rights, adoption of a cost-sign/boundary policy and approval of the first development sprint. Render SHA, staging, printing and mobile/accessibility verification remain open without blocking local documentation. Continue independently with synthetic examples, review comments and estimate scope. Keep application work gated on express approval.
+
+Next checkpoint starts with the [owner questions](docs/00-governance/OPEN_QUESTIONS.md). Obtain deployment revision and staging access for form/print checks. Confirm approved engineer, pilot scope, dataset rights and quote basis. Verify the local Git baseline again before resuming, then work from approved tasks. Keep changes to documentation until the owner approves separate implementation.
+
+The draft is on the existing local `master` working tree. The directive recommends `docs/project-discovery` for a future review branch. Branch creation and publication await owner direction.
+
+Proposal decisions are recorded in [governance](docs/00-governance/PROJECT_GOVERNANCE.md). See the [evidence register](docs/00-governance/EVIDENCE_REGISTER.md) and [handover](docs/11-management/HANDOVER.md) for checks, limitations and pending approvals.

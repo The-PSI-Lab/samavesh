@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: SAMAVESH pilot API proposal
+  version: 0.1.0
+  description: Proposed contract for review. Existing prototype uses form routes.
+security:
+  - sessionCookie: []
+paths:
+  /projects/{projectId}/estimates:
+    post:
+      summary: Create a draft estimate from a frozen design revision
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string}
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string}
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [designRevisionId, costBasisVersion]
+              properties:
+                designRevisionId: {type: string}
+                costBasisVersion: {type: string}
+      responses:
+        '201':
+          description: Draft estimate created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estimateId, status]
+                properties:
+                  estimateId: {type: string}
+                  status: {type: string, enum: [draft]}
+        '401': {description: Authentication required}
+        '403': {description: Permission denied}
+        '409': {description: Revision or idempotency conflict}
+        '422': {description: Invalid engineering input or cost basis}
+  /reports/{reportId}:
+    get:
+      summary: Download an approved and entitled report revision
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Approved report
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '401': {description: Authentication required}
+        '404': {description: Report is absent or inaccessible to the caller}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session

@@ -1,0 +1,29 @@
+# Owner decisions and first development sprint
+
+MGT-002 · v0.2 · Recommendations pending approval · 2026-11-29
+
+Temporary installation of Flask and NumPy Financial was approved and completed for this review only. The decisions below require approval before their affected work or release. Independent documentation, analysis and synthetic case preparation can continue.
+
+| Decision | Options and recommended choice | Dependency and what can proceed |
+| --- | --- | --- |
+| DEC-0003 · Pilot scope and buyer · Critical | Choose equipment screening for an existing plant or broader plant feasibility for a sponsor. Start with a reviewed single-family screening report, tentatively a shell-and-tube exchanger, and a plant engineer as buyer. | Product and offer design. Synthetic fixtures and customer discovery planning may proceed. |
+| DEC-0004 · Estimate class and reliance · Critical | Approve an unclassified equipment-screening label initially. Assess AACE class for later plant deliverables when scope maturity and evidence support it. Do not publish an accuracy band without validation. | Affects report language and risk gates. Develop scoped internal estimates and sensitivity fixtures now. |
+| DEC-0005 · Architecture, storage and workflow · Important | Approve retention of Flask/Jinja with typed calculation boundaries, relational revisions and private report artifacts. Decide providers and tenancy only after security/residency and service review. | Blocks schema and authorization work. Pure synthetic numerical cases and boundary design may proceed. |
+| DEC-0006 · Cost rights and acquisition · Critical | Obtain publisher terms and legal advice on equation/data use, implementation, derivative data and disclosure. Meanwhile keep textbook references internal, preserve provenance and explore customer-permitted quotes or a licensed dataset. | Blocks commercial cost deployment. Synthetic numbers and reference mapping may proceed. No other cost dataset is confirmed. |
+| DEC-0007 · Engineering reviewers and rules · Critical | Assign an independent process reviewer and cost estimator, plus finance reviewer for plant TEA. Approve allowable ranges, tests/tolerances and authority to approve equipment families. | Blocks engineering sign-off and paid output. Baseline tests and draft criteria are ready. |
+| DEC-0008 · Economics policy and scope · Critical | Approve explicit purchased/avoided treatment; separate carriers and baseline. Adopt revision-scoped plant CAPEX/OPEX with defined working-capital basis, contingency, tax, cash flow, FX and rounding policies. Escalation and risk classes require data and specialist approval. | Blocks final estimator specifications. Synthetic reconciliation and sensitivity cases may proceed. |
+| DEC-0009 · Commercial terms and pilot gates · Important | Preserve pay per project/report. Set named scope, revision limits, acceptance/reliance and privacy terms; measure pilot cost and margin before automated payment. Decide qualified review and appropriate insurance/terms with counsel. | Blocks paid offer and unattended delivery. Prepare offer and human-review workflow. |
+| DEC-0010 · Staging, deployment and operational targets · Important | Provide revision and approved synthetic staging when available. Decide internal response, data residency, retention/recovery and later provider/monitoring targets. | Blocks deployment parity and operational clearance. Local engineering work can proceed. |
+| DEC-0011 · Implementation and Git release authority · Critical | Approve the first sprint scope before editing application code. Review the documentation branch proposal and authorize any later commit, push, merge or deployment separately. | No implementation authority is assumed. Documentation remains in the local checkout for review. |
+| DEC-0012 · Subsequent dependencies and testing scope · Optional now | Current temporary installation approval was exercised once for Flask and NumPy Financial. Approve any later installation, browser package or Gunicorn environment separately. | Local fixtures have run. Production-server compatibility and mobile/print verification are pending. |
+
+## First development sprint
+
+Recommend a correctness sprint after DEC-0011 and an interim methodology decision on DEC-0007/0008. Complete TASK-0004 for a repeatable local test workflow and the narrow P0 energy-sign, validation and valve-unit parts of TASK-0001. Use synthetic inputs and defer third-party cost data, project schema, full plant aggregation and payment until their gates. Coordinate a defensive review of the report/secret boundary under TASK-0003 without expanding sprint implementation scope without approval.
+
+1. Establish automated characterization from all EQV cases with reproducible dependencies and explicit versions.
+2. Implement explicit purchased utility and baseline comparison behavior for one representative thermal and one electrical case. Separate distillation services where covered and consistently route signed results through estimates, charts and finance. Resolve valve density and efficiency rules in the same shared boundary.
+3. Make units and excluded/unknown states explicit. Verify zero baseline difference, corrected standalone and incremental savings, truthful tariff sensitivity and parity of other supported routes.
+4. Close with reviewed diffs, 18 baseline characterization cases or an explicitly recorded expected change, corrected numerical cases, no unsupported commercial output, and owner review of plant acceptance criteria.
+
+Exit evidence includes EQV-01/02/03/06/13, TEST-0001–0005 and signed output/sensitivity reconciliation. Complexity is medium to high, driven by the current common input model and report propagation. This is a slice of correctness work. Complete the remaining cases and staged plant estimation before approving any broader financial product.
