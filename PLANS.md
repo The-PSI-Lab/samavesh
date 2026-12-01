@@ -2,6 +2,17 @@
 
 Document GOV-001 · v0.2 · 2026-11-29 · Second-stage review handover
 
+## Accelerated MVP · 2026-12-01
+
+Sprint 1 was verified (14 passing tests) and committed locally as `5960fc3`. Development is on `feature/accelerated-mvp`. The existing `.venv` is excluded from the checkpoint.
+
+| Milestone | Dependencies and acceptance |
+| --- | --- |
+| M1 · OPEX workflow | Retain Sprint 1 calculations, present standalone expense or a baseline/proposal comparison, and disclose tariff, recovery and export detail on demand. Verify all 18 routes. |
+| M2 · Equipment and validation basis | Capture permitted quote/manual provenance and externally sized equipment. Gate unsupported correlations. Establish independent validation schema and synthetic Pilots A/B/C alongside implementation. |
+| M3 · Project to plant economics | Save and revise a local design basis and tagged equipment, aggregate scoped ISBL/OSBL CAPEX and itemized OPEX, then compute cash flow and export the same estimate. Reconcile independently and test missing or overlapping scope. |
+| M4 · Engineering and pilot release | Verify reference rights and coefficients, authorize independent industrial datasets, review scope-specific tolerances and obtain qualified sign-off. Stage deployment only with explicit approval. |
+
 ## Current checkpoint
 
 Sprint 0 is complete at documentation-only commit `b386a06` on `docs/project-discovery`. Sprint 1 local implementation and synthetic tests are complete on `feature/engineering-correctness`, with changes held uncommitted for review. The 18 corrected equipment cases and the 14-test suite passed. No production action occurred. Commercial rights, engineering reviewer approval, estimate classification and Render revision/staging remain unresolved.

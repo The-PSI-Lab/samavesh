@@ -155,7 +155,7 @@ class EquipmentAcceptance(unittest.TestCase):
         self.assertAlmostEqual(1 + (253000 - 163850 / 1.1) / (163850 / 1.21),
                                econ.discounted_payback_years)
         self.assertGreater(self.context["chart_data"]["npv_sensitivity"]["utility"][-1], econ.npv)
-        self.assertIn(b"Incremental operating cost", response.data)
+        self.assertIn(b"Annual operating savings", response.data)
 
     def test_same_baseline_has_no_gain_and_higher_use_is_negative(self):
         form = COMMON | {"project_basis": "brownfield", "power": 20,

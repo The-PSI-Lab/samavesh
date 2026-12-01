@@ -1,0 +1,34 @@
+{% from "_report_values.html" import money with context %}
+<section class="rpt-section">
+  <div class="rpt-section-title">3. Annual operating costs</div>
+  {% set brownfield = opex.project_basis == "brownfield" %}
+  <table class="rpt">
+    <tr><th scope="col">Cost component</th>{% if brownfield %}<th scope="col">Baseline</th>{% endif %}<th scope="col">{{ "Proposed" if brownfield else "Annual cost" }}</th></tr>
+    <tr><td class="l">Net utility expenditure</td>{% if brownfield %}<td class="r">{{ money(opex.baseline_utility_cost) }}</td>{% endif %}<td class="r">{{ money(opex.net_utility_expenditure) }}</td></tr>
+    <tr><td class="l">Maintenance</td>{% if brownfield %}<td class="r">{{ money(opex.baseline_maintenance_cost) }}</td>{% endif %}<td class="r">{{ money(opex.maintenance_cost) }}</td></tr>
+    <tr><th scope="row" class="l">Total operating expenditure</th>{% if brownfield %}<td class="r">{{ money(opex.baseline_operating_expenditure) }}</td>{% endif %}<td class="r">{{ money(opex.operating_expenditure) }}</td></tr>
+  </table>
+  {% if brownfield %}
+  <p><strong>{{ "Incremental operating cost" if opex.annual_cash is not none and opex.annual_cash < 0 else "Annual operating savings" }}</strong>
+    {{ money(opex.annual_cash|abs if opex.annual_cash is not none else none) }}</p>
+  {% endif %}
+  <details>
+    <summary>Utility quantities, tariffs and credits</summary>
+    <p>{{ "{:,.0f}".format(opex.operating_hours) }} operating hours per year. Net utility expenditure deducts export revenue from purchases.</p>
+    <table class="rpt">
+      <tr><th scope="col">Utility</th><th scope="col">Purchased kWh</th><th scope="col">Tariff per kWh</th><th scope="col">Cost</th></tr>
+      {% for line in opex.utilities %}
+      <tr><th scope="row" class="l">{{ line.name }}</th><td class="r">{{ "{:,.2f}".format(line.purchased_kwh) if line.purchased_kwh is not none else "N/A" }}</td><td class="r">{{ money(line.purchase_rate, 4) }}</td><td class="r">{{ money(line.purchase_cost) }}</td></tr>
+      {% endfor %}
+    </table>
+    {% for line in opex.utilities %}
+      {% if brownfield or line.recovered_kwh or line.export_kwh %}
+      <p><strong>{{ line.name }}</strong>
+        {% if brownfield %} · Avoided purchases {{ "{:,.2f}".format(line.avoided_kwh) if line.avoided_kwh is not none else "N/A" }} kWh{% endif %}
+        {% if line.recovered_kwh %} · Recovered {{ "{:,.2f}".format(line.recovered_kwh) }} kWh{% endif %}
+        {% if line.export_kwh %} · Exported {{ "{:,.2f}".format(line.export_kwh) }} kWh · Revenue {{ money(line.export_revenue) }}{% endif %}
+      </p>
+      {% endif %}
+    {% endfor %}
+  </details>
+</section>

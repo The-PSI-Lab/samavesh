@@ -69,9 +69,7 @@
     <div class="row"><span><span class="label">Shell</span> &nbsp; {{ shell_material }}</span><span><span class="label">Tube</span> &nbsp; {{ tube_material }}</span><span><span class="label">Currency</span> &nbsp; {{ currency }}</span></div>
   </div>
 
-  {% macro money(value) -%}
-    {% if value is none %}N/A{% elif value < 0 %}-{{ symbol }}{{ "{:,.2f}".format(-value) }}{% else %}{{ symbol }}{{ "{:,.2f}".format(value) }}{% endif %}
-  {%- endmacro %}
+  {% from "_report_values.html" import money with context %}
   {% macro number(value, format="{:,.2f}") -%}
     {{ "N/A" if value is none else format.format(value) }}
   {%- endmacro %}
@@ -113,40 +111,7 @@
     </table>
   </div>
 
-  <!-- 3. OPEX -->
-  <div class="rpt-section">
-    <div class="rpt-section-title">3. OPEX (Annual)</div>
-    <table class="rpt">
-      <tr><td class="l">Operating hours</td><td class="r">{{ number(opex.operating_hours) }} h/yr</td></tr>
-      {% for line in opex.utilities %}
-      <tr><th colspan="2" class="l">{{ line.name }}</th></tr>
-      <tr><td class="l">Purchased energy (kWh)</td><td class="r">{{ number(line.purchased_kwh) }}</td></tr>
-      <tr><td class="l">Purchase tariff per kWh</td><td class="r">{{ symbol ~ "{:,.4f}".format(line.purchase_rate) if line.purchase_rate is not none else "N/A" }}</td></tr>
-      <tr><td class="l">Purchased energy cost</td><td class="r">{{ money(line.purchase_cost) }}</td></tr>
-      {% if opex.project_basis == "brownfield" %}
-      <tr><td class="l">Baseline purchased energy (kWh)</td><td class="r">{{ number(line.baseline_kwh) }}</td></tr>
-      <tr><td class="l">Avoided purchased energy (kWh)</td><td class="r">{{ number(line.avoided_kwh) }}</td></tr>
-      <tr><td class="l">Baseline purchased energy cost</td><td class="r">{{ money(line.baseline_purchase_cost) }}</td></tr>
-      <tr><td class="l">Baseline export revenue</td><td class="r">{{ money(line.baseline_export_revenue) }}</td></tr>
-      {% endif %}
-      <tr><td class="l">Internally recovered energy (kWh)</td><td class="r">{{ number(line.recovered_kwh) }}</td></tr>
-      <tr><td class="l">Exported energy (kWh)</td><td class="r">{{ number(line.export_kwh) }}</td></tr>
-      <tr><td class="l">Export revenue</td><td class="r">{{ money(line.export_revenue) }}</td></tr>
-      {% endfor %}
-      <tr><th colspan="2" class="l">Operating totals</th></tr>
-      <tr><td class="l">Net utility expenditure</td><td class="r">{{ money(opex.net_utility_expenditure) }}</td></tr>
-      <tr><td class="l">Maintenance</td><td class="r">{{ money(opex.maintenance_cost) }}</td></tr>
-      <tr><td class="l">Operating expenditure</td><td class="r">{{ money(opex.operating_expenditure) }}</td></tr>
-      {% if opex.project_basis == "brownfield" %}
-      <tr><td class="l">Baseline net utility expenditure</td><td class="r">{{ money(opex.baseline_utility_cost) }}</td></tr>
-      <tr><td class="l">Baseline maintenance</td><td class="r">{{ money(opex.baseline_maintenance_cost) }}</td></tr>
-      <tr><td class="l">Baseline operating expenditure</td><td class="r">{{ money(opex.baseline_operating_expenditure) }}</td></tr>
-      <tr><td class="l">Avoided purchase cost</td><td class="r">{{ money(opex.avoided_utility_cost) }}</td></tr>
-      <tr><td class="l">Incremental operating cost</td><td class="r">{{ money(opex.incremental_operating_cost) }}</td></tr>
-      {% endif %}
-      <tr><th class="l">Annual operating cash flow</th><td class="r">{{ money(opex.annual_cash) }}</td></tr>
-    </table>
-  </div>
+  {% include "_equipment_opex.html" %}
 
   {% if design %}
   <div class="rpt-section">

@@ -7,12 +7,14 @@
       <option value="brownfield">Brownfield (relative to baseline)</option>
     </select>
   </div>
-  <div class="field">
+  <div class="field" data-baseline>
     <label for="baseline_maintenance">Baseline maintenance per year (brownfield)</label>
     <input id="baseline_maintenance" type="number" name="baseline_maintenance" min="0" step="any">
   </div>
 </div>
-<p>Enter costs and tariffs in the selected currency. For brownfield, enter the incremental capital cost and use comparable loads, hours and tariffs. Enter zero explicitly for any absent baseline purchase or maintenance.</p>
+<p>Use one currency for all costs and tariffs.</p>
+<p data-baseline>Use comparable loads, hours and tariffs. Enter incremental capital cost and explicitly enter zero for absent baseline purchases or maintenance.</p>
+<script src="{{ url_for('static', filename='js/economic-basis.js') }}" defer></script>
 {% endmacro %}
 
 {% macro energy_service(prefix, label) %}
@@ -28,7 +30,7 @@
       </select>
     </div>
   </div>
-  <div class="field">
+  <div class="field" data-baseline>
     <label for="{{ prefix }}_baseline_kw">{{ label }} baseline purchased load (kW, brownfield)</label>
     <input id="{{ prefix }}_baseline_kw" type="number" min="0" step="any" name="{{ prefix }}_baseline_kw">
   </div>
@@ -49,7 +51,7 @@
       <label for="{{ prefix }}_export_rate">Export tariff per kWh</label>
       <input id="{{ prefix }}_export_rate" type="number" min="0" step="any" name="{{ prefix }}_export_rate">
     </div>
-    <div class="field">
+    <div class="field" data-baseline>
       <label for="{{ prefix }}_baseline_export_kw">Baseline exported load (kW, brownfield)</label>
       <input id="{{ prefix }}_baseline_export_kw" type="number" min="0" step="any" name="{{ prefix }}_baseline_export_kw">
     </div>
