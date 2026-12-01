@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Heat Exchanger | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -16,13 +17,14 @@
       <input type="hidden" name="equipment" value="heat_exchanger">
 
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
           <div class="field">
             <label>Purchased thermal duty</label>
             <div class="combo">
               <input type="number" step="any" name="heat_duty" required>
-              <select name="heat_duty_unit">><option value="" disabled selected></option>
+              <select name="heat_duty_unit"><option value="" disabled selected></option>
 <option value="kW">kW</option>
 <option value="MW">MW</option>
 <option value="Btu/hr">Btu/hr</option></select>
@@ -108,7 +110,7 @@
             <label>Design Pressure</label>
             <div class="combo">
               <input type="number" step="any" name="design_pressure">
-              <select name="pressure_unit">><option value="" disabled selected></option>
+              <select name="pressure_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -125,7 +127,7 @@
             <label>Design Temp</label>
             <div class="combo">
               <input type="number" step="any" name="design_temp">
-              <select name="temp_unit">><option value="" disabled selected></option>
+              <select name="temp_unit"><option value="" disabled selected></option>
 <option value="degC">&deg;C</option>
 <option value="degF">&deg;F</option>
 <option value="R">&deg;R</option></select>
@@ -154,7 +156,7 @@
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Equipment Purchase Cost ($)</label>
+            <label>Equipment purchase cost (selected currency)</label>
             <input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000">
           </div>
           <div class="field">

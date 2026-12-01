@@ -1,6 +1,7 @@
 """Run the selected validation suite and build the local QA artifacts."""
 
 import argparse
+import json
 from datetime import datetime
 import os
 from pathlib import Path
@@ -47,6 +48,15 @@ def main():
         if (output / "results.json").exists():
             parser.error("That folder already contains evidence. Use a new output path or --report-only.")
         output.mkdir(parents=True, exist_ok=True)
+
+        def version(*args):
+            return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+        (output / "run-source.json").write_text(json.dumps({
+            "branch": version("branch", "--show-current"),
+            "parent_revision": version("rev-parse", "HEAD"),
+            "tracked_changes": bool(version("status", "--porcelain", "--untracked-files=no")),
+        }, indent=2), encoding="utf-8")
         env = os.environ | {"SAMAVESH_VALIDATION_OUTPUT": str(output),
                             "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"}
         command = [sys.executable, "-m", "pytest", "tests", "-q", "--tb=short", "--show-capture=no",

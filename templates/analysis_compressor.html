@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Compressor | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -14,7 +15,8 @@
     <form action="{{ url_for('calculate_compressor') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="compressor">
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
           <div class="field">
             <label>Flow Rate</label>
@@ -31,7 +33,7 @@
             <label>Inlet Pressure</label>
             <div class="combo">
               <input type="number" step="any" name="inlet_pressure">
-              <select name="inlet_pressure_unit">><option value="" disabled selected></option>
+              <select name="inlet_pressure_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -48,7 +50,7 @@
             <label>Outlet Press.</label>
             <div class="combo">
               <input type="number" step="any" name="outlet_pressure">
-              <select name="outlet_pressure_unit">><option value="" disabled selected></option>
+              <select name="outlet_pressure_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -64,7 +66,7 @@
         </div>
         <div class="grid-3">
           <div class="field">
-            <label>Power</label>
+            <label>Supplied power</label>
             <div class="combo">
               <input type="number" step="any" name="power">
               <select name="power_unit">
@@ -77,7 +79,7 @@
             <label>Inlet Temp</label>
             <div class="combo">
               <input type="number" step="any" name="inlet_temp">
-              <select name="temp_unit">><option value="" disabled selected></option>
+              <select name="temp_unit"><option value="" disabled selected></option>
 <option value="degC">&deg;C</option>
 <option value="degF">&deg;F</option>
 <option value="R">&deg;R</option></select>
@@ -117,7 +119,7 @@
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Equipment Purchase Cost ($)</label>
+            <label>Equipment purchase cost (selected currency)</label>
             <input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000">
           </div>
           <div class="field">

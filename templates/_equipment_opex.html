@@ -17,13 +17,15 @@
   {% endif %}
   <details>
     <summary>Utility quantities, tariffs and credits</summary>
-    <p>{{ "{:,.0f}".format(opex.operating_hours) }} operating hours per year. Net utility expenditure deducts export revenue from purchases.</p>
+    <p>{{ "{:,.0f}".format(opex.operating_hours) }} operating hours per year. Net utility expenditure deducts export revenue from purchases. Internally recovered energy is reported separately and the entered purchased load reflects any reduction.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Utility purchase details">
     <table class="rpt">
       <tr><th scope="col">Utility</th><th scope="col">Purchased kWh</th><th scope="col">Tariff per kWh</th><th scope="col">Cost</th></tr>
       {% for line in opex.utilities %}
       <tr><th scope="row" class="l">{{ line.name }}</th><td class="r">{{ "{:,.2f}".format(line.purchased_kwh) if line.purchased_kwh is not none else "N/A" }}</td><td class="r">{{ money(line.purchase_rate, 4) }}</td><td class="r">{{ money(line.purchase_cost) }}</td></tr>
       {% endfor %}
     </table>
+    </div>
     {% for line in opex.utilities %}
       {% if brownfield or line.recovered_kwh or line.export_kwh %}
       <p><strong>{{ line.name }}</strong>

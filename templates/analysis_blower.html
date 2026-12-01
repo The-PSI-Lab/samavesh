@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Blower | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -14,15 +15,16 @@
     <form action="{{ url_for('calculate_blower') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="blower">
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
-          <div class="field"><label>Power</label><div class="combo"><input type="number" step="any" name="power" required><select name="power_unit"><option value="" disabled selected></option><option>kW</option><option>hp</option></select></div></div>
-          <div class="field"><label>Flow Rate</label><div class="combo"><input type="number" step="any" name="flow_rate"><select name="flow_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Supplied power</label><div class="combo"><input type="number" step="any" name="power" required><select name="power_unit"><option value="" disabled selected></option><option>kW</option><option>hp</option></select></div></div>
+          <div class="field"><label>Flow Rate</label><div class="combo"><input type="number" step="any" name="flow_rate"><select name="flow_unit"><option value="" disabled selected></option>
 <option value="m3/h">m&sup3;/h</option>
 <option value="kmol/hr">kmol/hr</option>
 <option value="Nm3/h">Nm&sup3;/h</option>
 <option value="ACFM">ft&sup3;/min (ACFM)</option></select></div></div>
-          <div class="field"><label>Pressure Rise</label><div class="combo"><input type="number" step="any" name="pressure_rise"><select name="press_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Pressure Rise</label><div class="combo"><input type="number" step="any" name="pressure_rise"><select name="press_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -45,7 +47,7 @@
             <div class="panel">
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
-          <div class="field"><label>Equipment Purchase Cost ($)</label><input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000"></div>
+          <div class="field"><label>Equipment purchase cost (selected currency)</label><input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000"></div>
           <div class="field"><label>Bare Module Factor, F<sub>BM</sub></label><input type="number" step="any" name="bare_module_factor"></div>
           <div class="field"><label>Contingency (% of CBM)</label><input type="number" step="any" name="contingency_pct"></div>
           <div class="field"><label>Working Capital (% of FCI)</label><input type="number" step="any" name="working_capital_pct"></div>

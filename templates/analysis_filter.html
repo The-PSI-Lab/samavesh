@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Filter | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -14,15 +15,16 @@
     <form action="{{ url_for('calculate_filter') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="filter">
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
           <div class="field"><label>Filter Area</label><div class="combo"><input type="number" step="any" name="filter_area"><select name="area_unit"><option value="" disabled selected></option><option>m&sup2;</option><option>ft&sup2;</option></select></div></div>
-          <div class="field"><label>Feed Rate</label><div class="combo"><input type="number" step="any" name="feed_rate"><select name="feed_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Feed Rate</label><div class="combo"><input type="number" step="any" name="feed_rate"><select name="feed_unit"><option value="" disabled selected></option>
 <option value="m3/h">m&sup3;/h</option>
 <option value="L/min">L/min</option>
 <option value="L/s">L/s</option>
 <option value="gpm">gpm (gal/min)</option></select></div></div>
-          <div class="field"><label>Operating Press.</label><div class="combo"><input type="number" step="any" name="operating_press"><select name="press_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Operating Press.</label><div class="combo"><input type="number" step="any" name="operating_press"><select name="press_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -50,7 +52,7 @@
             <div class="panel">
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
-          <div class="field"><label>Equipment Purchase Cost ($)</label><input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000"></div>
+          <div class="field"><label>Equipment purchase cost (selected currency)</label><input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000"></div>
           <div class="field"><label>Bare Module Factor, F<sub>BM</sub></label><input type="number" step="any" name="bare_module_factor"></div>
           <div class="field"><label>Contingency (% of CBM)</label><input type="number" step="any" name="contingency_pct"></div>
           <div class="field"><label>Working Capital (% of FCI)</label><input type="number" step="any" name="working_capital_pct"></div>

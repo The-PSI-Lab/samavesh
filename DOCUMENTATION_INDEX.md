@@ -33,5 +33,9 @@ Document GOV-002 · v0.2 · 2026-11-29 · Second-stage review
 | Local project MVP, report, cost basis, sizing priorities and startup | [Accelerated MVP checkpoint](docs/11-management/ACCELERATED_MVP.md) |
 | Industrial observations, independent validation splits and synthetic pilots | [Validation workstream](docs/08-quality/INDUSTRIAL_VALIDATION.md) |
 | Dataset automation, engineering and browser evidence, and reproduction commands | [Dataset validation](docs/08-quality/DATASET_VALIDATION.md) |
+| Sprint 2 baseline reconciliation, conditional inputs, remaining defects and Sprint 3 | [Stabilization handover](docs/11-management/SPRINT_2_HANDOVER.md) |
+| Model requirements, limits and validation for all 18 equipment modules | [Equipment model specification](docs/05-engineering/EQUIPMENT_MODEL_SPECIFICATION.md) |
+| Chapter 16 normalization, correlation eligibility and estimate ledger | [Chapter 16 costing specification](docs/06-cost-economics/CHAPTER_16_COSTING_SPECIFICATION.md) |
+| 100 KLPD streams, utilities and separate ethanol/DDGS revenue | [Integrated ethanol specification](docs/06-cost-economics/ETHANOL_PLANT_INTEGRATION.md) |
 
 Related topics are consolidated by domain. Cost and formula evidence appears once and is referenced by product and quality documents. Design guidance lives with the live audit and report specification. Begin with [PLANS](PLANS.md) for current status.

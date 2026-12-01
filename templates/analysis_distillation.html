@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Distillation Column | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -16,13 +17,14 @@
       <input type="hidden" name="equipment" value="distillation_column">
 
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
           <div class="field">
             <label>Purchased reboiler duty</label>
             <div class="combo">
               <input type="number" step="any" name="reboiler_duty" required>
-              <select name="reboiler_duty_unit">><option value="" disabled selected></option>
+              <select name="reboiler_duty_unit"><option value="" disabled selected></option>
 <option value="kW">kW</option>
 <option value="MW">MW</option>
 <option value="Btu/hr">Btu/hr</option></select>
@@ -32,7 +34,7 @@
             <label>Purchased condenser cooling duty</label>
             <div class="combo">
               <input type="number" step="any" name="condenser_duty">
-              <select name="condenser_duty_unit">><option value="" disabled selected></option>
+              <select name="condenser_duty_unit"><option value="" disabled selected></option>
 <option value="kW">kW</option>
 <option value="MW">MW</option>
 <option value="Btu/hr">Btu/hr</option></select>
@@ -42,7 +44,7 @@
             <label>Feed Flow Rate</label>
             <div class="combo">
               <input type="number" step="any" name="feed_flow">
-              <select name="feed_flow_unit">><option value="" disabled selected></option>
+              <select name="feed_flow_unit"><option value="" disabled selected></option>
 <option value="kg/h">kg/h</option>
 <option value="kmol/hr">kmol/hr</option>
 <option value="tonne/h">tonne/h</option>
@@ -107,7 +109,7 @@
             <label>Column Diameter</label>
             <div class="combo">
               <input type="number" step="any" name="column_diameter">
-              <select name="column_diameter_unit">><option value="" disabled selected></option>
+              <select name="column_diameter_unit"><option value="" disabled selected></option>
 <option value="m">m</option>
 <option value="mm">mm</option>
 <option value="cm">cm</option>
@@ -119,7 +121,7 @@
             <label>Column Height</label>
             <div class="combo">
               <input type="number" step="any" name="column_height">
-              <select name="column_height_unit">><option value="" disabled selected></option>
+              <select name="column_height_unit"><option value="" disabled selected></option>
 <option value="m">m</option>
 <option value="mm">mm</option>
 <option value="cm">cm</option>
@@ -137,7 +139,7 @@
             <label>Operating Pressure</label>
             <div class="combo">
               <input type="number" step="any" name="operating_pressure">
-              <select name="pressure_unit">><option value="" disabled selected></option>
+              <select name="pressure_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -154,7 +156,7 @@
             <label>Operating Temp</label>
             <div class="combo">
               <input type="number" step="any" name="operating_temp">
-              <select name="temp_unit">><option value="" disabled selected></option>
+              <select name="temp_unit"><option value="" disabled selected></option>
 <option value="degC">&deg;C</option>
 <option value="degF">&deg;F</option>
 <option value="R">&deg;R</option></select>
@@ -183,7 +185,7 @@
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Equipment Purchase Cost ($)</label>
+            <label>Equipment purchase cost (selected currency)</label>
             <input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000">
           </div>
           <div class="field">

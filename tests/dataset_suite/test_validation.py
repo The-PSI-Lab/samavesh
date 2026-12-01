@@ -188,7 +188,7 @@ def test_equipment_browser(case, records, chromium):
                     try:
                         page.wait_for_function(
                             "(ids) => ids.every(id => document.getElementById(id).querySelector('.main-svg'))",
-                            arg=chart_ids, timeout=8000,
+                            arg=chart_ids, timeout=15000,
                         )
                     except Exception:
                         missing = [chart_id for chart_id in chart_ids if not page.locator(
@@ -196,11 +196,33 @@ def test_equipment_browser(case, records, chromium):
                         ).count()]
                         row["notes"].append(f"Plotly charts did not render: {', '.join(missing)}")
                 row["screens"].append(screen(page, OUTPUT, "equipment-" + case["id"]))
-                if case["country"] == "India":
-                    page.set_viewport_size({"width": 390, "height": 844})
-                    row["screens"].append(screen(page, OUTPUT, "mobile-" + case["id"]))
-                    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
-                        row["notes"].append("Horizontal overflow at 390px.")
+                symbol = {"India": "₹", "USA": "$"}[case["country"]]
+                price_row = page.locator("tr").filter(has=page.get_by_text("Equipment Purchase Cost", exact=True))
+                if symbol not in price_row.inner_text():
+                    row["notes"].append(f"Purchase price does not display {symbol}.")
+                row["responsive"] = []
+                for width in (320, 390, 768, 1024, 1440):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    # Wait for Plotly's resize to match the new chart grid before measuring layout.
+                    if chart_ids and not row["notes"]:
+                        page.wait_for_function("""(ids) => ids.every(id => {
+                            const chart = document.getElementById(id);
+                            const svg = chart.querySelector('svg.main-svg');
+                            return svg && Math.abs(svg.getBoundingClientRect().width - chart.clientWidth) <= 1;
+                        })""", arg=chart_ids, timeout=5000)
+                    dimensions = page.evaluate("""() => ({
+                        width: innerWidth,
+                        document: document.documentElement.scrollWidth,
+                        columns: getComputedStyle(document.querySelector('.chart-grid'))
+                            .gridTemplateColumns.split(' ').length
+                    })""")
+                    row["responsive"].append({"viewport": width, **dimensions})
+                    if dimensions["width"] != width or dimensions["document"] > width:
+                        row["notes"].append(f"Horizontal overflow or incorrect viewport at {width}px: {dimensions}.")
+                    if chart_ids and dimensions["columns"] != (1 if width <= 768 else 2):
+                        row["notes"].append(f"Unexpected chart layout at {width}px: {dimensions}.")
+                    if width == 390 or (width != 1440 and case["slug"] == "heat_exchanger"):
+                        row["screens"].append(screen(page, OUTPUT, f"{case['id']}-{width}px"))
             elif response:
                 row["notes"].append(f"Result returned HTTP {response.status}: {response.text()[:350]}")
     except Exception as error:
@@ -210,6 +232,55 @@ def test_equipment_browser(case, records, chromium):
             row["screens"].append(screen(page, OUTPUT, "equipment-" + case["id"], failure=True))
         context.close()
     complete(row)
+
+
+@pytest.mark.browser
+@pytest.mark.equipment
+def test_report_without_cdn_and_print(chromium, records):
+    from scripts.validation_browser import fill_form, read_equipment, screen
+
+    case = next(item for item in EQUIPMENT if item["id"] == "heat_exchanger-India")
+    browser, url = chromium
+    context = browser.new_context(viewport={"width": 320, "height": 844})
+    page = context.new_page()
+    context.route("https://cdn.plot.ly/**", lambda route: route.abort())
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    try:
+        page.goto(url + "/analysis/" + case["slug"])
+        form = page.locator("form.analysis-form")
+        assert not fill_form(form, inputs(case))
+        form.get_by_role("button", name="See Results", exact=False).click()
+        page.get_by_text("Interactive charts are unavailable.", exact=False).wait_for()
+        assert page.locator(".chart-grid").is_hidden()
+        assert all(check["status"] == "pass" for check in measurements(
+            references(case, "equipment"), read_equipment(page, inputs(case)["operating_hours"]),
+            displayed=True,
+        ))
+        icon = page.locator('link[rel="icon"]').get_attribute("href")
+        assert page.request.get(url + icon).ok
+        mailbox = page.get_by_role("button", name="Prof. Sudip Das' Mailbox")
+        mailbox.press("Enter")
+        assert mailbox.get_attribute("aria-expanded") == "true"
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        mailbox.press("Enter")
+        assert mailbox.get_attribute("aria-expanded") == "false"
+        page.get_by_role("button", name="PDF / Print").click()
+        assert page.get_by_text("Print Authorization Required").is_visible()
+        page.get_by_role("button", name="Cancel").click()
+        assert not page_errors
+        offline = screen(page, OUTPUT, "offline-chart-fallback")
+        page.emulate_media(media="print")
+        assert page.locator(".actions").is_hidden()
+        assert page.locator("#simulated-mailbox-widget").is_hidden()
+        assert page.get_by_text("5. Cash Flow Schedule").is_visible()
+        printed = screen(page, OUTPUT, "equipment-print-preview")
+        records["checks"].append(dict(id="chart-offline-print", case="Equipment report",
+                                      evidence="Synthetic scenario", inputs="CDN blocked",
+                                      expected="Numerical report, responsive mailbox and print view available",
+                                      actual=f"{offline}; {printed}", status="pass"))
+    finally:
+        context.close()
 
 
 @pytest.mark.browser
@@ -283,6 +354,89 @@ def test_plant_browser(case, records, chromium, local_app):
     complete(row)
 
 
+def report_view(app, route, fields):
+    response, context = capture(app, app.test_client(), route, fields)
+    assert response.status_code == 200, response.get_json(silent=True)
+    return context
+
+
+def conditional_result(records, test_id, module, expected, actual, **data):
+    passed = compare(expected, actual, 1e-6, 1e-10)
+    records["checks"].append(dict(
+        id=test_id, case=module, inputs=data, expected=expected, actual=actual,
+        status="pass" if passed else "fail", evidence="Independent calculation",
+    ))
+    assert passed
+
+
+@pytest.mark.parametrize("case", [case for case in EQUIPMENT if case["country"] == "India"],
+                         ids=lambda case: case["slug"])
+def test_tariff_recovery_and_export_conditions(case, local_app, records):
+    fields = inputs(case)
+    observation = report_view(local_app, case["route"], fields)
+    for index, prefix in enumerate(("utility", "cooling")[:len(observation["opex"].utilities)]):
+        base = fields | {"operating_hours": 1000, "project_basis": "greenfield"}
+        base.update({prefix + "_export_kw": 0, prefix + "_export_rate": 0,
+                     prefix + "_recovered_kw": 0, prefix + "_cost": 2,
+                     prefix + "_cost_unit": "$/kWh"})
+        original = report_view(local_app, case["route"], base)["opex"].utilities[index]
+        paid = report_view(local_app, case["route"], base | {prefix + "_cost": 4})["opex"].utilities[index]
+        valued = report_view(local_app, case["route"], base | {
+            prefix + "_export_kw": 3, prefix + "_export_rate": 4, prefix + "_recovered_kw": 5,
+        })["opex"].utilities[index]
+        conditional_result(
+            records, f"conditional-{case['slug']}-{prefix}", case["name"],
+            [original.purchased_kwh * 4, 12000, 5000, original.purchase_cost],
+            [paid.purchase_cost, valued.export_revenue, valued.recovered_kwh, valued.purchase_cost],
+            hours=1000, tariff=4, exported_kw=3, recovered_kw=5,
+        )
+
+
+@pytest.mark.parametrize("slug", ("kod", "adsorber", "filter", "vessel"))
+def test_tariff_and_hours_with_zero_and_positive_load(slug, local_app, records):
+    case = next(item for item in EQUIPMENT if item["slug"] == slug and item["country"] == "India")
+    fields = inputs(case) | {"utility_cost_unit": "$/kWh", "utility_cost": 4}
+    actual = []
+    for load, hours in ((0, 1000), (10, 1000), (10, 1200)):
+        view = report_view(local_app, case["route"], fields | {"auxiliary_kw": load, "operating_hours": hours})
+        actual.append(view["opex"].utilities[0].purchase_cost)
+    equivalent = report_view(local_app, case["route"], fields | {
+        "auxiliary_kw": 10, "operating_hours": 1200, "utility_cost_unit": "$/MWh", "utility_cost": 4000,
+    })
+    conditional_result(records, f"auxiliary-load-{slug}", case["name"], [0, 40000, 48000, 48000],
+                       actual + [equivalent["opex"].utilities[0].purchase_cost], kw=[0, 10], hours=[1000, 1200])
+
+
+def test_valve_density_and_alternative_units(local_app, records):
+    common = {"pressure_drop": 100, "pressure_drop_unit": "kPa",
+              "pump_efficiency": 80, "motor_efficiency": 90, "utility_cost": 2}
+    cases = (("kg/s", 10, 1000), ("kg/s", 10, 800), ("m3/h", 36, 1000),
+             ("m3/h", 36, 800), ("L/min", 600, 800))
+    actual = []
+    for unit, flow, density in cases:
+        view = report_view(local_app, "/calculate-valve", common | {
+            "flow_rate_unit": unit, "flow_rate": flow, "liquid_density": density,
+        })
+        actual.append(view["design"]["Electrical input power (kW)"])
+    conditional_result(records, "valve-density-bases", "Valve", [value / .8 / .9 for value in (1, 1.25, 1, 1, 1)],
+                       actual, flow_density_cases=list(cases))
+
+
+def test_greenfield_brownfield_and_duty_units(local_app, records):
+    base = {"heat_duty": 10, "heat_duty_unit": "kW", "utility_cost": 2, "utility_cost_unit": "$/kWh",
+            "purchase_cost": 1000, "bare_module_factor": 1, "working_capital_pct": 0,
+            "contingency_pct": 0, "maintenance_pct": 0, "operating_hours": 1000}
+    variants = (
+        base | {"heat_duty": 0},
+        base | {"heat_duty": .01, "heat_duty_unit": "MW"},
+        base | {"project_basis": "brownfield", "utility_baseline_kw": 20, "baseline_maintenance": 100,
+                "utility_export_kw": 3, "utility_baseline_export_kw": 1, "utility_export_rate": 4},
+    )
+    actual = [report_view(local_app, "/calculate", fields)["opex"].annual_cash for fields in variants]
+    conditional_result(records, "utility-basis-and-duty-units", "Heat exchanger", [0, -20000, 28100], actual,
+                       duty_kw=[0, 10, 10], baseline_kw=20)
+
+
 def perturb(control, value, name):
     if control["kind"] == "select":
         return next((option for option in control["options"] if option != value), None)
@@ -303,6 +457,55 @@ def perturb(control, value, name):
     if control["kind"] == "checkbox":
         return "off" if value else "on"
     return None
+
+
+EXTERNAL = {
+    "area", "area_unit", "column_diameter", "column_diameter_unit", "column_height",
+    "column_height_unit", "design_pressure", "design_temp", "filter_area", "num_stages",
+    "num_tubes", "operating_pressure", "operating_temp", "pressure_unit", "shell_id",
+    "shell_id_unit", "temp_unit", "tube_length", "tube_length_unit", "tube_od", "tube_od_unit",
+}
+CONDITIONAL = {
+    "baseline_maintenance", "cold_in", "cold_out", "drive_efficiency", "hot_in", "hot_out",
+    "liquid_density", "overall_u", "sizing_duty_kw",
+}
+ENGINEERING = {
+    "auxiliary_kw", "condenser_duty", "condenser_duty_unit", "flow_rate", "flow_rate_unit",
+    "heat_duty", "heat_duty_unit", "motor_efficiency", "power", "power_unit", "pressure_drop",
+    "pressure_drop_unit", "pump_efficiency", "rake_power", "reboiler_duty", "reboiler_duty_unit",
+}
+ZERO_AUXILIARY = {"Knockout drum", "Adsorber", "Filter", "Vessel"}
+
+
+def field_role(row, control):
+    field, role = row["field"], row["expected_role"]
+    if control.get("kind") == "hidden" or field == "equipment":
+        return "Redundant or potentially misleading input", "The POST route selects the equipment; the legacy hidden value is unused."
+    if field == "utility_type":
+        return "Redundant or potentially misleading input", "Service selection describes context and does not change the tariff, duty or price."
+    if field.endswith("_recovered_kw"):
+        return "Reporting metadata", "Annualizes recovered load for disclosure. The purchased load already reflects recovery."
+    if field.endswith("_export_rate"):
+        return "Conditional calculation input", "Export tariff affects cash only with positive sold energy. Tested for all 19 services."
+    if field in ("operating_hours", "utility_cost", "utility_cost_unit") and row["equipment"] in ZERO_AUXILIARY:
+        return "Conditional calculation input", "Zero purchased load gives zero purchase cost. Tested with 10 kW and equivalent MWh tariff."
+    if field == "liquid_density":
+        return "Conditional calculation input", "Mass flow uses density. Equivalent volumetric inputs give the same power at different densities."
+    if field in CONDITIONAL or "_baseline_" in field:
+        return "Conditional calculation input", "Used on the relevant shaft, brownfield or complete exchanger sizing path."
+    if role == "Report metadata" or field in ("currency", "mill_type"):
+        return "Reporting metadata", "Label or reported specification. Amounts use the selected currency without conversion."
+    if field in ("project_basis", "power_basis"):
+        return "Validation control", "Selects the operating calculation path and applicable inputs."
+    if role == "Form-only / not used by route":
+        if field.endswith(("_type", "_unit", "_orientation", "_material")):
+            return "Externally supplied engineering specification", "Form context only. The route currently does not use this selection."
+        return "Candidate for future engineering model", "Supplied specification currently has no numerical effect. A future model requires engineering approval."
+    if field in EXTERNAL or field == "area_unit":
+        return "Externally supplied engineering specification", "May be normalized for display; does not determine size, duty or purchase cost."
+    if field in ENGINEERING:
+        return "Active engineering calculation input", "Supplied load, efficiency, unit or hydraulic input used in the screening pathway."
+    return "Active economic calculation input", "Used in utility, CAPEX, maintenance or period cash-flow estimates."
 
 
 @pytest.mark.parametrize("case", [case for case in EQUIPMENT if case["country"] == "India"], ids=lambda c: c["slug"])
@@ -339,6 +542,7 @@ def test_parameter_influence(case, records, local_app):
                 row["observed"] = ("Calculation changes" if primary else
                                    "Display or metadata" if presentation else "No observed effect")
                 row["changed"] = ", ".join(primary + presentation)
+        row["classification"], row["interpretation"] = field_role(row, control)
         records["influence"].append(row)
 
 

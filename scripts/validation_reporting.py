@@ -103,12 +103,20 @@ def generate(output, baseline, pytest_summary):
     no_reference = sum(check["evidence"] == "No independent reference"
                        for row in rows for check in row["measurements"])
     grouped = Counter((row["suite"], row["country"], row["status"]) for row in rows)
-    headline = [["Baseline", baseline], ["Pytest", pytest_summary], ["Dataset workflows", len(rows)],
+    source_file = output / "run-source.json"
+    source = json.loads(source_file.read_text(encoding="utf-8")) if source_file.exists() else {}
+    test_source = None
+    if source:
+        source_status = "working tree based on" if source["tracked_changes"] else "revision"
+        test_source = f"{source['branch']} {source_status} {source['parent_revision'][:12]}"
+    headline = [["Original application baseline", baseline], ["Pytest", pytest_summary],
+                *([["Test source", test_source]] if test_source else []), ["Dataset workflows", len(rows)],
                 ["Executed workflows", status["pass"] + status["fail"]],
                 *[[key.capitalize(), status[key]] for key in ("pass", "fail", "blocked")],
                 ["Comparisons without independent reference", no_reference],
                 *[[f"Metric comparisons {key}", counts[key]] for key in ("pass", "fail", "blocked")],
                 ["Parameter observations", len(data["influence"])],
+                ["Equipment viewport observations", sum(len(row.get("responsive", [])) for row in rows)],
                 *[[f"{suite} · {country} · {label}", count] for (suite, country, label), count in sorted(grouped.items())],
                 *[[item["name"], item["sha256"]] for item in data["inventory"]]]
     defects = defects_for(rows)
@@ -120,7 +128,7 @@ def generate(output, baseline, pytest_summary):
               " | ".join(r.get("mapping", [])), " | ".join(r["console"] + r.get("browser_warnings", [])),
               " | ".join(r["screens"]), " | ".join(r["notes"])] for r in rows]
     influence_cols = ("equipment", "field", "label", "expected_role", "evidence", "reference",
-                      "before", "after", "observed", "changed")
+                      "before", "after", "observed", "changed", "classification", "interpretation")
     invalid_cols = ("id", "case", "inputs", "expected", "actual", "status", "evidence")
     detail = detail_rows(rows)
     sheets = {
@@ -132,6 +140,11 @@ def generate(output, baseline, pytest_summary):
         "Engineering parameter influence": [list(influence_cols)] +
         [[flat(item.get(k)) for k in influence_cols] for item in data["influence"]],
         "Browser and usability defects": [case_header] + [r for r in cases if "browser" in r[3]],
+        "Equipment viewport checks": [["Test ID", "Country", "Requested width", "Viewport width", "Document width", "Chart columns", "Status"]]
+        + [[r["id"], r["country"], entry["viewport"], entry["width"], entry["document"], entry["columns"],
+            "pass" if entry["viewport"] == entry["width"] and entry["document"] <= entry["width"]
+            and entry["columns"] == (1 if entry["viewport"] <= 768 else 2) else "fail"]
+           for r in rows for entry in r.get("responsive", [])],
         "Invalid-input tests": [list(invalid_cols)] + [[flat(item.get(k)) for k in invalid_cols] for item in data["checks"]],
         "Financial reconciliation": [METRIC_HEADER] + [r for r in detail if r[6] and
             any(k in r[6].lower() for k in ("npv", "irr", "payback", "sensitivity", "cash", "capital", "opex"))],
@@ -149,6 +162,9 @@ def generate(output, baseline, pytest_summary):
     lines += [f"- {record[0]} · {record[1]} · {record[3]} ({record[4]})" for record in defects]
     lines += ["", "These results establish software verification for screening assumptions. Industrial performance and commercial acceptance remain unverified.", "",
               "[Dashboard](dashboard.html) · [Workbook](SAMAVESH_Validation_Report.xlsx) · [Execution log](pytest.log)"]
+    if test_source:
+        lines.insert(4, f"Test source: {test_source}.")
+        lines.insert(5, "")
     (output / "EXECUTIVE_SUMMARY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     export_workbook(output)
 

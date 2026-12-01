@@ -1081,3 +1081,5 @@ main.project-layout { padding-top: 86px; }
 @media (max-width: 520px) {
   .project-layout .panel > dl { grid-template-columns: 1fr; }
 }
+
+.equipment-input-scope { margin: 0.75rem 0; line-height: 1.5; }

@@ -12,7 +12,7 @@
     <input id="baseline_maintenance" type="number" name="baseline_maintenance" min="0" step="any">
   </div>
 </div>
-<p>Use one currency for all costs and tariffs.</p>
+<p>Enter costs and tariffs in the currency selected below. Currency selection does not convert amounts.</p>
 <p data-baseline>Use comparable loads, hours and tariffs. Enter incremental capital cost and explicitly enter zero for absent baseline purchases or maintenance.</p>
 <script src="{{ url_for('static', filename='js/economic-basis.js') }}" defer></script>
 {% endmacro %}
@@ -37,7 +37,7 @@
 </div>
 <details>
   <summary>{{ label }} recovery and export</summary>
-  <p>Report internally recovered load separately. Enter purchased load after internal recovery. Enter sold energy as export.</p>
+  <p>Enter purchased load after internal recovery. Recovered load is reported separately. The export tariff only applies when energy is sold.</p>
   <div class="grid-3">
     <div class="field">
       <label for="{{ prefix }}_recovered_kw">Internally recovered load (kW)</label>

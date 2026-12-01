@@ -1,0 +1,19 @@
+{% set equipment = request.view_args.eq_type %}
+{% set active = {
+  "heat_exchanger": "Purchased duty drives utility cost. The optional counterflow screen calculates area from design duty, U and four terminal temperatures. Enter purchased and design duty separately.",
+  "distillation_column": "Entered reboiler and condenser duties drive separate utility lines. Feed, reflux, stages and column dimensions describe an external design.",
+  "valve": "Liquid flow, differential pressure and efficiencies determine attributable pumping power. Density is used for mass flow. Nominal size and pressure rating describe the specified valve.",
+  "absorber": "Entered circulation electricity drives utility cost.",
+  "adsorber": "Entered regeneration heat drives utility cost.",
+  "clarifier": "Entered drive electricity drives utility cost.",
+  "dryer": "Entered purchased heat drives utility cost.",
+  "filter": "Entered vacuum-pump electricity drives utility cost. Filter area is a supplied specification.",
+  "kod": "Entered auxiliary utility drives utility cost.",
+  "reactor": "Entered purchased heat drives utility cost.",
+  "vessel": "Entered purchased thermal load drives utility cost.",
+  "thickener": "Entered rake-drive power feeds the electricity calculation. Shaft power uses the specified drive efficiency."
+} %}
+<p class="equipment-input-scope">
+  {{ active.get(equipment, "Entered power feeds the electricity calculation. Shaft power uses the specified drive efficiency.") }}
+  Other dimensions, materials and operating specifications are supplied by you for context. They do not determine equipment size, duty or purchase price in this screen.
+</p>

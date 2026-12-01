@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Dryer | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -14,13 +15,14 @@
     <form action="{{ url_for('calculate_dryer') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="dryer">
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
           <div class="field">
             <label>Purchased heating duty</label>
             <div class="combo">
               <input type="number" step="any" name="heat_duty" required>
-              <select name="heat_duty_unit">><option value="" disabled selected></option>
+              <select name="heat_duty_unit"><option value="" disabled selected></option>
 <option value="kW">kW</option>
 <option value="MW">MW</option>
 <option value="Btu/hr">Btu/hr</option></select>
@@ -30,7 +32,7 @@
             <label>Feed Rate</label>
             <div class="combo">
               <input type="number" step="any" name="feed_rate">
-              <select name="feed_unit">><option value="" disabled selected></option>
+              <select name="feed_unit"><option value="" disabled selected></option>
 <option value="kg/h">kg/h</option>
 <option value="kmol/hr">kmol/hr</option>
 <option value="tonne/h">tonne/h</option>
@@ -43,7 +45,7 @@
             <label>Evap. Rate</label>
             <div class="combo">
               <input type="number" step="any" name="evap_rate">
-              <select name="evap_unit">><option value="" disabled selected></option>
+              <select name="evap_unit"><option value="" disabled selected></option>
 <option value="kg/h">kg/h</option>
 <option value="kmol/hr">kmol/hr</option>
 <option value="tonne/h">tonne/h</option>
@@ -58,7 +60,7 @@
             <label>Operating Temp</label>
             <div class="combo">
               <input type="number" step="any" name="operating_temp">
-              <select name="temp_unit">><option value="" disabled selected></option>
+              <select name="temp_unit"><option value="" disabled selected></option>
 <option value="degC">&deg;C</option>
 <option value="degF">&deg;F</option>
 <option value="R">&deg;R</option></select>
@@ -110,7 +112,7 @@
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Equipment Purchase Cost ($)</label>
+            <label>Equipment purchase cost (selected currency)</label>
             <input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000">
           </div>
           <div class="field">

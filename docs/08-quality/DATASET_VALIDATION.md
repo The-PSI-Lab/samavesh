@@ -2,6 +2,10 @@
 
 Application baseline `d545312762d3c4cf0f0121328448d9e11caaeff3` · Local Windows and Chromium · 2026-12-01
 
+## Sprint 2 update
+
+The same command exercises both India and USA equipment cases at 320, 390, 768, 1024 and 1440 px and checks an offline Plotly fallback. The report includes an equipment viewport sheet and field-role interpretations. The original results below describe the December 1 baseline. [Sprint 2 validation handover](../11-management/SPRINT_2_HANDOVER.md)
+
 ## Run from the Git checkout
 
 Place the original workbooks in the ignored `validation_data/` directory under their supplied names. Use the local Python virtual environment, Chrome and the pinned test dependencies in `requirements-validation.txt`. Excel export uses the Codex spreadsheet artifact runtime. Set `SAMAVESH_ARTIFACT_RUNTIME` to the bundled runtime directory if it cannot be located from `pdfinfo.exe` on PATH.

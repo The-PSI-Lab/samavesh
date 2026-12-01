@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analysis | Clarifier | S.A.M.A.V.E.S.H.</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -14,15 +15,16 @@
     <form action="{{ url_for('calculate_clarifier') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="clarifier">
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>
+        {% include "_equipment_input_scope.html" %}
         <div class="grid-3">
-          <div class="field"><label>Tank Diameter</label><div class="combo"><input type="number" step="any" name="tank_dia"><select name="dia_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Tank Diameter</label><div class="combo"><input type="number" step="any" name="tank_dia"><select name="dia_unit"><option value="" disabled selected></option>
 <option value="m">m</option>
 <option value="mm">mm</option>
 <option value="cm">cm</option>
 <option value="in">in</option>
 <option value="ft">ft</option></select></div></div>
-          <div class="field"><label>Feed Rate</label><div class="combo"><input type="number" step="any" name="feed_rate"><select name="feed_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Feed Rate</label><div class="combo"><input type="number" step="any" name="feed_rate"><select name="feed_unit"><option value="" disabled selected></option>
 <option value="m3/h">m&sup3;/h</option>
 <option value="L/min">L/min</option>
 <option value="L/s">L/s</option>
@@ -31,7 +33,7 @@
         </div>
         <div class="grid-3">
           <div class="field"><label>Weir Loading</label><div class="combo"><input type="number" step="any" name="weir_loading"><select name="weir_unit"><option value="" disabled selected></option><option>m&sup3;/m/d</option><option>m&sup3;/m/h</option></select></div></div>
-          <div class="field"><label>Side Water Depth</label><div class="combo"><input type="number" step="any" name="swd"><select name="swd_unit">><option value="" disabled selected></option>
+          <div class="field"><label>Side Water Depth</label><div class="combo"><input type="number" step="any" name="swd"><select name="swd_unit"><option value="" disabled selected></option>
 <option value="m">m</option>
 <option value="mm">mm</option>
 <option value="cm">cm</option>
@@ -49,7 +51,7 @@
             <div class="panel">
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
         <div class="grid-3">
-          <div class="field"><label>Equipment Purchase Cost ($)</label><input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000"></div>
+          <div class="field"><label>Equipment purchase cost (selected currency)</label><input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000"></div>
           <div class="field"><label>Bare Module Factor, F<sub>BM</sub></label><input type="number" step="any" name="bare_module_factor"></div>
           <div class="field"><label>Contingency (% of CBM)</label><input type="number" step="any" name="contingency_pct"></div>
           <div class="field"><label>Working Capital (% of FCI)</label><input type="number" step="any" name="working_capital_pct"></div>
