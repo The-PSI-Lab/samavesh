@@ -1,0 +1,10 @@
+<style>
+  .plant-chart { margin: 12px 0; }
+  .plant-chart figcaption { font-weight: 650; }
+  .plant-chart-row { display: grid; grid-template-columns: 42px 1fr minmax(120px, auto); gap: 8px; }
+  .plant-chart-scale { position: relative; align-self: center; height: 12px; background: linear-gradient(to right, transparent 49.8%, #64748b 50%, transparent 50.2%); }
+  .plant-chart-bar { position: absolute; height: 100%; }
+  .plant-chart-bar.positive { left: 50%; background: #1b7669; }
+  .plant-chart-bar.negative { right: 50%; background: #a73a3a; }
+  @media print { .plant-chart-scale, .plant-chart-bar { print-color-adjust: exact; } }
+</style>

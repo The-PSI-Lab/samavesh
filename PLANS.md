@@ -13,7 +13,9 @@ Sprint 1 was verified (14 passing tests) and committed locally as `5960fc3`. Dev
 | M3 · Project to plant economics | Save and revise a local design basis and tagged equipment, aggregate scoped ISBL/OSBL CAPEX and itemized OPEX, then compute cash flow and export the same estimate. Reconcile independently and test missing or overlapping scope. |
 | M4 · Engineering and pilot release | Verify reference rights and coefficients, authorize independent industrial datasets, review scope-specific tolerances and obtain qualified sign-off. Stage deployment only with explicit approval. |
 
-## Current checkpoint
+M1–M3 are implemented locally and verified with synthetic inputs. Current scope, status and start instructions are in the [MVP checkpoint](docs/11-management/ACCELERATED_MVP.md). M4 remains gated on authorized independent industrial cases, reviewer, commercial rights and staging. Use the [validation workstream](docs/08-quality/INDUSTRIAL_VALIDATION.md) to collect observations without putting commercial data in Git. Earlier discovery and sprint records follow below.
+
+## Prior engineering checkpoint
 
 Sprint 0 is complete at documentation-only commit `b386a06` on `docs/project-discovery`. Sprint 1 local implementation and synthetic tests are complete on `feature/engineering-correctness`, with changes held uncommitted for review. The 18 corrected equipment cases and the 14-test suite passed. No production action occurred. Commercial rights, engineering reviewer approval, estimate classification and Render revision/staging remain unresolved.
 

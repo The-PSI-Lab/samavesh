@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ data.basis.name }} · Revision {{ revision }} | SAMAVESH</title>
+  {% include "_plant_chart_style.html" %}
+  <style>
+    body { color:#172338; font: 15px/1.5 system-ui,sans-serif; max-width: 1080px; margin: 2rem auto; padding: 0 1rem; }
+    h2 { border-bottom: 2px solid #1e4d77; }
+    dt { font-weight: 650; }
+    dd { margin: 0 0 .4rem; }
+    table { width:100%; border-collapse:collapse; text-align:left; margin-block:1rem; }
+    th,td { border-bottom:1px solid #cbd5e1; padding:.4rem; }
+    tr { break-inside:avoid; }
+    .project-table { overflow-x:auto; }
+  </style>
+</head>
+<body>
+  <h1>{{ data.basis.name }}</h1>
+  <p>SAMAVESH plant screening report · Revision {{ revision }}</p>
+  {% include "_plant_summary.html" %}
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% macro field(name, label, value='', type='text', required=true) %}
+<label>{{ label }}<input name="{{ name }}" type="{{ type }}" value="{{ value }}" {% if type == 'number' %}step="any"{% endif %} {% if required %}required{% endif %}></label>
+{% endmacro %}
+
+{% macro select(name, label, options, value='') %}
+<label>{{ label }}<select name="{{ name }}">{% for option in options %}<option {% if value == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+{% endmacro %}
+
+{% macro basis_fields(basis={}) %}
+{{ field("name", "Project name", basis.name|default('')) }}
+{{ field("location", "Location", basis.location|default('')) }}
+{{ select("currency", "Estimate currency", ("INR", "USD", "EUR", "GBP", "JPY"), basis.currency|default('INR')) }}
+{{ field("year", "Cost reference year", basis.year|default(''), "number") }}
+{{ select("basis", "Project basis", ("greenfield", "brownfield"), basis.basis|default("greenfield")) }}
+{{ field("capacity", "Annual production at full utilization", basis.capacity|default(''), "number") }}
+{{ field("product_unit", "Production unit", basis.product_unit|default('')) }}
+{{ field("hours", "Annual operating hours at full utilization", basis.hours|default(''), "number") }}
+{{ field("basis_notes", "Design basis and operating assumptions", basis.basis_notes|default('')) }}
+{{ field("exclusions", "Estimate exclusions", basis.exclusions|default('')) }}
+{{ field("balance_reference", "External material and energy balance reference", basis.balance_reference|default(''), required=false) }}
+{{ select("data_status", "Data classification", ("synthetic", "user supplied"), basis.data_status|default('synthetic')) }}
+{% endmacro %}
+
+{% macro revision_fields(token, revision, group) %}
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="revision" value="{{ revision }}">
+<input type="hidden" name="group" value="{{ group }}">
+{% endmacro %}

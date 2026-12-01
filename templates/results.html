@@ -100,6 +100,11 @@
   <!-- 2. CAPEX -->
   <div class="rpt-section">
     <div class="rpt-section-title">2. CAPEX Build-up</div>
+    {% if illustrative_purchase_cost %}
+    <p>Illustrative equipment price. Enter a documented purchase cost before relying on this estimate.</p>
+    {% else %}
+    <p>User-entered purchase cost. Record quote or estimate provenance in the plant project.</p>
+    {% endif %}
     <table class="rpt">
       <tr><td class="l">Equipment Purchase Cost</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex.purchase_cost) }}</td></tr>
       <tr><td class="l">Bare Module Factor (F<sub>BM</sub>)</td><td class="r">{{ "{:.3f}".format(capex.bare_module_factor) }}</td></tr>

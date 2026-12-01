@@ -1,0 +1,103 @@
+{% from "_report_values.html" import money with context %}
+<section class="panel">
+  <h2>Estimate summary</h2>
+  <p>Preliminary, unreviewed · {{ "Synthetic demonstration" if data.basis.data_status == "synthetic" else "User-supplied data" }} · {{ data.method_version }}</p>
+  <dl>
+    <dt>ISBL capital before contingency</dt><dd>{{ money(result.boundaries.ISBL) }}</dd>
+    <dt>OSBL capital before contingency</dt><dd>{{ money(result.boundaries.OSBL) }}</dd>
+    {% if not result.equipment and not result.capital %}<dt>Capital scope</dt><dd>No capital lines entered</dd>{% endif %}
+    {% if result.capex %}
+    <dt>Contingency</dt><dd>{{ money(result.capex.contingency) }}</dd>
+    <dt>Fixed capital investment</dt><dd>{{ money(result.capex.fci) }}</dd>
+    <dt>Working capital</dt><dd>{{ money(result.capex.working) }}</dd>
+    <dt>Total capital investment</dt><dd>{{ money(result.capex.total) }}</dd>
+    {% endif %}
+    <dt>Annual operating expenditure</dt><dd>{{ money(result.opex) }}</dd>
+    {% if data.basis.basis == 'brownfield' %}
+    <dt>Baseline annual operating expenditure</dt><dd>{{ money(result.baseline_opex) }}</dd>
+    <dt>Annual operating savings</dt><dd>{{ money(result.baseline_opex - result.opex if result.baseline_opex is not none else none) }}</dd>
+    {% endif %}
+    <dt>Annual production</dt><dd>{{ "{:,.2f}".format(result.production) }} {{ data.basis.product_unit }}</dd>
+    <dt>Operating cost per {{ data.basis.product_unit }}</dt><dd>{{ money(result.unit_opex) }}</dd>
+    {% if result.finance %}
+    <dt>Project NPV</dt><dd>{{ money(result.finance.npv) }}</dd>
+    <dt>Project IRR</dt><dd>{{ "{:.2%}".format(result.finance.irr) if result.finance.irr is not none else "N/A" }}</dd>
+    <dt>Simple / discounted payback</dt><dd>{{ "{:.2f}".format(result.finance.payback) if result.finance.payback is not none else "N/A" }} / {{ "{:.2f}".format(result.finance.discounted_payback) if result.finance.discounted_payback is not none else "N/A" }} years</dd>
+    <dt>Undiscounted lifetime ROI</dt><dd>{{ "{:.2%}".format(result.finance.roi) if result.finance.roi is not none else "N/A" }}</dd>
+    <dt>Operating break-even volume (before tax)</dt><dd>{{ "{:,.2f}".format(result.finance.break_even) ~ " " ~ data.basis.product_unit if result.finance.break_even is not none else "N/A" }}</dd>
+    <dt>Minimum selling price for nonnegative NPV</dt><dd>{{ money(result.finance.minimum_price) }}</dd>
+    {% else %}
+    <dt>Project cash flow</dt><dd>Enter equipment, operating costs and financial assumptions. Brownfield costs also require baseline quantities.</dd>
+    {% endif %}
+  </dl>
+</section>
+<section class="panel">
+  <h2>Design and estimate basis</h2>
+  <p>{{ data.basis.basis_notes }}</p>
+  <dl>
+    <dt>Location and reporting basis</dt><dd>{{ data.basis.location }} · {{ data.basis.currency }} · {{ data.basis.year }} · {{ data.basis.basis }}</dd>
+    <dt>Operating hours at full utilization</dt><dd>{{ data.basis.hours }} h/year</dd>
+    <dt>Material and energy balance reference</dt><dd>{{ data.basis.balance_reference or "Not supplied" }}</dd>
+    <dt>Exclusions</dt><dd>{{ data.basis.exclusions }}</dd>
+    {% if data.finance %}
+    <dt>Financial assumptions</dt><dd>{{ data.finance.price_basis }} · {{ data.finance.construction }} construction years · {{ data.finance.years }} operating years · {{ "{:.2%}".format(data.finance.utilization) }} utilization · {{ "{:.2%}".format(data.finance.discount) }} discount · {{ "{:.2%}".format(data.finance.tax) }} tax · {{ money(data.finance.product_price) }} per {{ data.basis.product_unit }} · {{ money(data.finance.depreciable_capital) }} depreciation basis · {{ money(data.finance.residual) }} terminal residual</dd>
+    {% endif %}
+  </dl>
+</section>
+<section class="panel">
+  <h2>Equipment and capital costs</h2>
+  <div class="project-table"><table>
+    <thead><tr><th scope="col">Scope</th><th scope="col">Basis and source</th><th scope="col">Amount</th></tr></thead>
+    <tbody>
+    {% for item in result.equipment %}
+    <tr><th scope="row">{{ item.tag }} · {{ item.type }}<br>{{ item.area }} · {{ item.boundary }}</th>
+      <td>{{ item.quantity }} × {{ item.specification }} · {{ item.material }} · {{ item.conditions }} · {{ item.sizing }}
+        <br>{{ item.mode }} · {{ item.scope }} · {{ item.scope_notes }} · {{ item.source }} ({{ item.source_currency }} {{ item.source_year }}, {{ item.source_location }})
+        <br>{{ item.source_currency }} {{ "{:,.2f}".format(item.unit_cost) }} per item × {{ item.escalation }} escalation × {{ item.fx }} FX × {{ item.location_factor|default(1) }} location {% if item.adjustment_basis %}· {{ item.adjustment_basis }}{% endif %}</td>
+      <td>{{ money(item.extended) }}</td></tr>
+    {% endfor %}
+    {% for line in result.capital %}
+    <tr><th scope="row">{{ line.line_id }} · {{ line.category }} · {{ line.boundary }}</th><td>{{ line.tag }} {{ line.source }}</td><td>{{ money(line.extended) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<section class="panel">
+  <h2>Operating costs and utilities</h2>
+  {% for key, label in (("behavior","Fixed and variable"), ("category","By category"), ("area","By process area"), ("tag","By billed equipment tag")) %}
+    {% if result.operating_breakdown[key] %}
+    <details class="plant-breakdown"><summary>{{ label }}</summary>
+      <dl>{% for name, cost in result.operating_breakdown[key].items() %}<dt>{{ name }}</dt><dd>{{ money(cost) }}</dd>{% endfor %}</dl>
+    </details>
+    {% endif %}
+  {% endfor %}
+  <div class="project-table"><table>
+    <thead><tr><th scope="col">Category and area</th><th scope="col">Source and quantity basis</th>{% if data.basis.basis == "brownfield" %}<th scope="col">Baseline</th>{% endif %}<th scope="col">Proposal</th></tr></thead>
+    <tbody>{% for line in result.operating %}
+    <tr><th scope="row">{{ line.category }} · {{ line.area }}<br>{{ line.line_id }} {{ line.tag }}</th>
+      <td>{{ line.source }} · {{ line.quantity }} {{ line.quantity_unit }} at full utilization · {{ money(line.rate) }} per {{ line.quantity_unit }} · {{ line.behavior }}</td>
+      {% if data.basis.basis == "brownfield" %}<td>{{ money(line.baseline) }}</td>{% endif %}<td>{{ money(line.extended) }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% if result.finance %}
+<section class="panel">
+  <h2>Project cash flow</h2>
+  {% with points=result.finance.rows, label="year", amount="cash", caption="Net cash by year" %}
+  {% include "_plant_chart.html" %}
+  {% endwith %}
+  <div class="project-table"><table>
+    <thead><tr><th>Year</th><th>Fixed capital</th><th>Working capital</th><th>Revenue</th><th>OPEX</th><th>Depreciation</th><th>Tax</th><th>Baseline margin</th><th>Residual</th><th>Net cash</th></tr></thead>
+    <tbody>{% for row in result.finance.rows %}<tr><th scope="row">{{ row.year }}</th>
+      {% for value in (row.capital,row.working,row.revenue,row.opex,row.depreciation,row.tax,row.baseline_margin,row.residual,row.cash) %}<td>{{ money(value) }}</td>{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <h3>NPV sensitivity to selling price</h3>
+  {% with points=result.finance.sensitivity, label="change", amount="npv", caption="NPV by selling-price change (%)" %}
+  {% include "_plant_chart.html" %}
+  {% endwith %}
+  <table><thead><tr><th>Price change</th><th>NPV</th></tr></thead>
+  <tbody>{% for point in result.finance.sensitivity %}<tr><th scope="row">{{ point.change }}%</th><td>{{ money(point.npv) }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+<p>Method: scoped line-item capital and fixed or utilization-scaled annual operating costs. Unlevered project cash flow uses even capital draws, straight-line depreciation, tax on positive taxable margin, and recovery of entered working capital at closure. Figures depend on included lines and supplied data. They carry no estimate class or independent industrial validation.</p>

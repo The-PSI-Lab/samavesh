@@ -1,12 +1,15 @@
 {% from "_report_values.html" import money with context %}
+{% macro cost(value) -%}
+  {% if value is not none and value < 0 %}{{ money(-value) }} credit{% else %}{{ money(value) }}{% endif %}
+{%- endmacro %}
 <section class="rpt-section">
   <div class="rpt-section-title">3. Annual operating costs</div>
   {% set brownfield = opex.project_basis == "brownfield" %}
   <table class="rpt">
     <tr><th scope="col">Cost component</th>{% if brownfield %}<th scope="col">Baseline</th>{% endif %}<th scope="col">{{ "Proposed" if brownfield else "Annual cost" }}</th></tr>
-    <tr><td class="l">Net utility expenditure</td>{% if brownfield %}<td class="r">{{ money(opex.baseline_utility_cost) }}</td>{% endif %}<td class="r">{{ money(opex.net_utility_expenditure) }}</td></tr>
+    <tr><td class="l">Net utility expenditure</td>{% if brownfield %}<td class="r">{{ cost(opex.baseline_utility_cost) }}</td>{% endif %}<td class="r">{{ cost(opex.net_utility_expenditure) }}</td></tr>
     <tr><td class="l">Maintenance</td>{% if brownfield %}<td class="r">{{ money(opex.baseline_maintenance_cost) }}</td>{% endif %}<td class="r">{{ money(opex.maintenance_cost) }}</td></tr>
-    <tr><th scope="row" class="l">Total operating expenditure</th>{% if brownfield %}<td class="r">{{ money(opex.baseline_operating_expenditure) }}</td>{% endif %}<td class="r">{{ money(opex.operating_expenditure) }}</td></tr>
+    <tr><th scope="row" class="l">Total operating expenditure</th>{% if brownfield %}<td class="r">{{ cost(opex.baseline_operating_expenditure) }}</td>{% endif %}<td class="r">{{ cost(opex.operating_expenditure) }}</td></tr>
   </table>
   {% if brownfield %}
   <p><strong>{{ "Incremental operating cost" if opex.annual_cash is not none and opex.annual_cash < 0 else "Annual operating savings" }}</strong>

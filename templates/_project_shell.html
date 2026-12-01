@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | SAMAVESH</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% include "_plant_chart_style.html" %}
+  <style>
+    .project-layout { max-width: 1100px; padding: 24px; margin: auto; }
+    .project-layout .panel { margin-block: 16px; }
+    .project-layout h1, .project-layout h2 { margin-block: 12px; }
+    .project-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-block: 12px; }
+    .project-form label { display: grid; gap: 3px; }
+    .project-form input, .project-form select { width: 100%; padding: 6px; }
+    .project-form button { align-self: end; }
+    .project-table { overflow-x: auto; }
+    .project-layout table { border-collapse: collapse; width: 100%; }
+    .project-layout th, .project-layout td { padding: 8px; text-align: left; border-bottom: 1px solid #94a3b8; }
+    .project-layout summary { cursor: pointer; padding-block: 7px; }
+  </style>
+</head>
+<body>
+  <nav class="top-bar"><a class="back-link" href="{{ url_for('landing') }}">SAMAVESH</a><a class="back-link" href="{{ url_for('projects.list_projects') }}">Plant projects</a></nav>
+  <main class="project-layout">{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -171,6 +171,18 @@
           </div>
         </div>
       </div>
+      <details class="panel">
+        <summary>Screen counterflow heat-transfer area</summary>
+        <p>For single-phase counterflow only. Use an independently calculated design duty and an overall U on the same area basis. This area does not set equipment price or alter purchased utility input.</p>
+        <div class="grid-3">
+          <label>Design duty (kW)<input name="sizing_duty_kw" type="number" min="0" step="any"></label>
+          <label>Overall U (W/m²·K)<input name="overall_u" type="number" min="0" step="any"></label>
+          <label>Hot inlet (°C)<input name="hot_in" type="number" step="any"></label>
+          <label>Hot outlet (°C)<input name="hot_out" type="number" step="any"></label>
+          <label>Cold inlet (°C)<input name="cold_in" type="number" step="any"></label>
+          <label>Cold outlet (°C)<input name="cold_out" type="number" step="any"></label>
+        </div>
+      </details>
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
         {% from "_utility_fields.html" import project_basis, energy_service %}
@@ -188,16 +200,8 @@
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
+        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial basis</h3></div>
         <div class="grid-3">
-          <div class="field">
-            <label>Discount Rate (%)</label>
-            <input type="number" step="any" name="discount_rate">
-          </div>
-          <div class="field">
-            <label>Plant Life (years)</label>
-            <input type="number" step="1" name="plant_life">
-          </div>
           <div class="field">
             <label>Currency</label>
             <select name="currency">
@@ -209,6 +213,19 @@
             </select>
           </div>
         </div>
+        <details>
+          <summary>Advanced financial assumptions</summary>
+          <div class="grid-3">
+            <div class="field">
+              <label>Discount Rate (%)</label>
+              <input type="number" step="any" name="discount_rate">
+            </div>
+            <div class="field">
+              <label>Plant Life (years)</label>
+              <input type="number" step="1" name="plant_life">
+            </div>
+          </div>
+        </details>
       </div>
 
       <button type="submit" class="btn-run">See Results &rarr;</button>

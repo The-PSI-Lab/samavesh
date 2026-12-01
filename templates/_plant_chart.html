@@ -1,0 +1,15 @@
+{% from "_report_values.html" import money with context %}
+{% set scale = points | map(attribute=amount) | map('abs') | max or 1 %}
+<figure class="plant-chart" aria-label="{{ caption }}">
+  <figcaption>{{ caption }}</figcaption>
+  {% for point in points %}
+  {% set value = point[amount] %}
+  <div class="plant-chart-row">
+    <span>{{ point[label] }}</span>
+    <span class="plant-chart-scale" aria-hidden="true">
+      <span class="plant-chart-bar {{ 'negative' if value < 0 else 'positive' }}" style="width:{{ 50 * value|abs / scale }}%"></span>
+    </span>
+    <span>{{ money(value) }}</span>
+  </div>
+  {% endfor %}
+</figure>

@@ -1,0 +1,107 @@
+{% extends "_project_shell.html" %}
+{% from "_project_fields.html" import field, select, basis_fields, revision_fields %}
+{% block title %}{{ data.basis.name }}{% endblock %}
+{% block content %}
+<h1>{{ data.basis.name }}</h1>
+<p>{{ data.basis.location }} · {{ data.basis.currency }} {{ data.basis.year }} · {{ data.basis.basis|capitalize }} · Revision {{ revision }}</p>
+<p><a href="{{ url_for('projects.report', project=project, revision=revision) }}">Download report</a>
+{% if revision > 1 %} · <a href="{{ url_for('projects.historical_detail', project=project, revision=revision-1) }}">Previous revision</a>{% endif %}
+{% if historical %} · <a href="{{ url_for('projects.detail', project=project) }}">Latest revision</a>{% endif %}</p>
+{% include "_plant_summary.html" %}
+
+{% if not historical %}
+<details class="panel">
+  <summary>Revise design basis</summary>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "basis") }}{{ basis_fields(data.basis) }}
+    <button class="btn-pdf">Save design basis</button>
+  </form>
+</details>
+<details class="panel">
+  <summary>Add or revise equipment</summary>
+  <p>Enter vendor or independently calculated sizing. Use the same tag to replace an existing line in a new revision.</p>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "equipment") }}
+    {{ field("tag", "Equipment tag") }}{{ field("area", "Process area") }}
+    {{ select("type", "Equipment family", equipment_types) }}
+    {{ field("quantity", "Quantity", 1, "number") }}
+    {{ select("boundary", "Plant boundary", ("ISBL", "OSBL")) }}
+    {{ select("sizing", "Sizing basis", ("externally calculated", "vendor specified")) }}
+    {{ field("specification", "Size, dimensions and units") }}{{ field("material", "Material of construction") }}
+    {{ field("conditions", "Design temperature, pressure and service") }}
+    {{ select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied")) }}
+    {{ select("scope", "Package scope", ("purchase only", "installed package")) }}
+    {{ field("scope_notes", "Included and excluded costs") }}
+    {{ field("unit_cost", "Source cost per item", '', "number") }}{{ field("source", "Quote or estimate reference") }}
+    {{ select("source_currency", "Source currency", ("INR", "USD", "EUR", "GBP", "JPY"), data.basis.currency) }}
+    {{ field("source_year", "Source year", data.basis.year, "number") }}{{ field("source_location", "Source location", data.basis.location) }}
+    {{ field("escalation", "Documented escalation factor", 1, "number") }}
+    {{ field("fx", "Estimate currency per source currency", 1, "number") }}
+    {{ field("location_factor", "Documented location factor", 1, "number") }}
+    {{ field("adjustment_basis", "Index, exchange rate and location references", required=false) }}
+    <button class="btn-pdf">Save equipment</button>
+  </form>
+  <p>Correlation-based costing requires model approval and permission to use its source data.</p>
+</details>
+<details class="panel">
+  <summary>Add or revise a capital cost</summary>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "capital") }}
+    {{ field("line_id", "Unique capital scope ID") }}{{ select("category", "Category", capital_categories) }}
+    {{ select("boundary", "Plant boundary", ("ISBL", "OSBL")) }}
+    {{ field("tag", "Equipment tag (required for installation)", required=false) }}
+    {{ field("amount", "Amount in estimate currency", '', "number") }}{{ field("source", "Source and scope notes") }}
+    <button class="btn-pdf">Save capital cost</button>
+  </form>
+</details>
+<details class="panel">
+  <summary>Add or revise an operating cost</summary>
+  <p>Record each shared service once. Enter annual quantities at full utilization and enter purchased energy after internal recovery. Use energy export for sold quantities.</p>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "operating") }}
+    {{ field("line_id", "Unique cost or shared service ID") }}
+    {{ select("category", "Category", operating_categories|reject("equalto", "Avoided purchases")|list) }}
+    {{ select("behavior", "Cost behavior", ("fixed", "variable")) }}
+    {{ field("area", "Process area or shared service area") }}{{ field("tag", "Equipment tag", required=false) }}
+    {{ field("quantity", "Proposed annual quantity", '', "number") }}
+    {{ field("quantity_unit", "Quantity unit") }}{{ field("rate", "Rate per quantity unit", '', "number") }}
+    {% if data.basis.basis == "brownfield" %}{{ field("baseline_quantity", "Baseline annual quantity", '', "number") }}{% endif %}
+    {{ field("source", "Tariff, consumption and scope references") }}
+    <button class="btn-pdf">Save operating cost</button>
+  </form>
+</details>
+<details class="panel">
+  <summary>Set capital and financial assumptions</summary>
+  {% set f = data.finance or {} %}
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "finance") }}
+    {{ field("contingency", "Contingency on included capital (%)", f.contingency*100 if f else 0, "number") }}
+    {{ field("working_capital", "Incremental working capital", f.working_capital|default(0), "number") }}
+    {{ field("depreciable_capital", "Depreciable capital", f.depreciable_capital|default(0), "number") }}
+    {{ field("construction", "Construction years", f.construction|default(1), "number") }}
+    {{ field("years", "Operating life (years)", f.years|default(5), "number") }}
+    {{ field("utilization", "Utilization (%)", f.utilization*100 if f else 100, "number") }}
+    {{ field("product_price", "Product price per unit", f.product_price|default(0), "number") }}
+    {% if data.basis.basis == "brownfield" %}{{ field("baseline_revenue", "Annual baseline revenue", f.baseline_revenue|default(0), "number") }}{% else %}<input type="hidden" name="baseline_revenue" value="0">{% endif %}
+    {{ field("tax", "Tax rate (%)", f.tax*100 if f else 0, "number") }}
+    {{ field("discount", "Discount rate (%)", f.discount*100 if f else 10, "number") }}
+    {{ field("residual", "Terminal residual value after tax", f.residual|default(0), "number") }}
+    {{ select("price_basis", "Price and discount basis", ("real", "nominal, flat"), f.price_basis|default("real")) }}
+    <button class="btn-pdf">Save assumptions</button>
+  </form>
+</details>
+<details class="panel">
+  <summary>Remove a line in a new revision</summary>
+  {% for group, key in (("equipment", "tag"), ("capital", "line_id"), ("operating", "line_id")) %}
+  {% for line in data[group] %}
+  <form method="post">
+    {{ revision_fields(token, revision, group) }}
+    <input type="hidden" name="action" value="remove">
+    <input type="hidden" name="{{ key }}" value="{{ line[key] }}">
+    <button type="submit">Remove {{ group }} · {{ line[key] }}</button>
+  </form>
+  {% endfor %}
+  {% endfor %}
+</details>
+{% endif %}
+{% endblock %}

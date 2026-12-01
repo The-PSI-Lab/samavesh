@@ -261,6 +261,16 @@ class EquipmentAcceptance(unittest.TestCase):
         }).status_code)
         self.assertAlmostEqual(self.context["design"]["Filter area (m²)"], 9.290304)
 
+    def test_counterflow_area_is_separate_from_purchased_duty(self):
+        data = COMMON | dict(heat_duty=10, sizing_duty_kw=80, overall_u=500,
+                             hot_in=120, hot_out=90, cold_in=40, cold_out=70)
+        self.assertEqual(200, self.post("/calculate", data).status_code)
+        self.assertEqual(50, self.context["design"]["Counterflow LMTD (K)"])
+        self.assertAlmostEqual(3.2, self.context["design"]["Screening heat-transfer area (m²)"])
+        self.assertEqual(20000, self.context["opex"].purchased_utility_cost)
+        self.assertEqual(422, self.post("/calculate", data | {"cold_out": 125}).status_code)
+        self.assertEqual(422, self.post("/calculate", data | {"overall_u": ""}).status_code)
+
 
 class UnitsAndFinance(unittest.TestCase):
     def test_dimension_and_si_reference_cases(self):

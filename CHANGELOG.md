@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01
+
+- Checkpointed the engineering-correctness sprint locally and opened accelerated MVP development. Simplified OPEX presentation while retaining signed cash flows.
+- Added a local revisioned plant workflow, sourced equipment inputs, counterflow screening, scoped capital and operating costs, an unlevered financial estimate and downloadable HTML results.
+- Added synthetic pilots and an observation comparison pipeline for future industrial validation.
+
 ## 2026-11-29
 
 - Committed the Sprint 0 discovery documentation baseline and started the separate engineering correctness branch.

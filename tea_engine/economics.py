@@ -67,9 +67,9 @@ def _simple_payback(tci, net_annual_benefit, operating_years) -> Optional[float]
     return years if years <= operating_years else None
 
 
-def _discounted_payback(cash_flows: List[float], rate) -> Optional[float]:
+def cashflow_payback(cash_flows: List[float], rate) -> Optional[float]:
     """Year at which discounted cumulative cash flow first reaches zero."""
-    if cash_flows[0] >= 0:
+    if next((flow for flow in cash_flows if flow), 0) >= 0:
         return None
     cumulative = 0.0
     discount_factor = 1 / (1 + rate)
@@ -78,7 +78,7 @@ def _discounted_payback(cash_flows: List[float], rate) -> Optional[float]:
         discounted = cf * discount_factor ** year
         previous_cumulative = cumulative
         cumulative += discounted
-        if year > 0 and cumulative >= 0:
+        if year > 0 and previous_cumulative < 0 <= cumulative:
             # interpolate inside this year using the discounted flow
             year_flow = discounted
             if year_flow == 0:
@@ -101,5 +101,5 @@ def compute_economics(cash_flows: List[float],
         npv=npv_at_rate(discount_rate, cash_flows),
         irr=_safe_irr(cash_flows),
         simple_payback_years=_simple_payback(tci, net_annual_benefit, len(cash_flows) - 1),
-        discounted_payback_years=_discounted_payback(cash_flows, discount_rate),
+        discounted_payback_years=cashflow_payback(cash_flows, discount_rate),
     )

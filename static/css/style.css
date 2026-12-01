@@ -1072,3 +1072,12 @@ textarea:focus { outline: none; border-color: var(--amber); }
   .summary-grid { grid-template-columns: 1fr; }
   .combo select { flex: 0 0 52px; width: 52px; font-size: 0.7rem; }
 }
+
+.analysis-form [data-baseline][hidden] { display: none; }
+main.project-layout { padding-top: 86px; }
+.project-layout > p a { text-decoration: underline; text-underline-offset: .16em; }
+.project-layout .panel > dl { display: grid; grid-template-columns: minmax(14ch, 1fr) minmax(12ch, 2fr); gap: 6px 18px; }
+.project-layout .panel > dl dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .project-layout .panel > dl { grid-template-columns: 1fr; }
+}

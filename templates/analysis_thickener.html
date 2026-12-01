@@ -62,12 +62,17 @@
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
+        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial basis</h3></div>
         <div class="grid-3">
-          <div class="field"><label>Discount Rate (%)</label><input type="number" step="any" name="discount_rate"></div>
-          <div class="field"><label>Plant Life (years)</label><input type="number" step="1" name="plant_life"></div>
           <div class="field"><label>Currency</label><select name="currency"><option value="" disabled selected></option><option value="USD">$ USD</option><option value="INR">&#x20B9; INR</option><option value="EUR">&euro; EUR</option><option value="GBP">&pound; GBP</option></select></div>
         </div>
+        <details>
+          <summary>Advanced financial assumptions</summary>
+          <div class="grid-3">
+            <div class="field"><label>Discount Rate (%)</label><input type="number" step="any" name="discount_rate"></div>
+            <div class="field"><label>Plant Life (years)</label><input type="number" step="1" name="plant_life"></div>
+          </div>
+        </details>
       </div>
       <button type="submit" class="btn-run">See Results &rarr;</button>
     </form>

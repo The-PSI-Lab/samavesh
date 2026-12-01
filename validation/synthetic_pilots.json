@@ -1,0 +1,260 @@
+{
+  "classification": "Synthetic demonstration. No industrial observations.",
+  "pilot_a": {
+    "description": "Liquid pump pressure-loss duty, purchased electricity and synthetic quote",
+    "flow_m3_h": 36,
+    "pressure_drop_kpa": 100,
+    "density_kg_m3": 800,
+    "pump_efficiency": 0.8,
+    "motor_efficiency": 0.8,
+    "operating_hours": 1000,
+    "tariff_per_kwh": 2,
+    "synthetic_quote_inr": 10000,
+    "expected": {
+      "electrical_kw": 1.5625,
+      "annual_utility_inr": 3125
+    }
+  },
+  "pilot_b": {
+    "description": "Brownfield electrical load reduction",
+    "baseline_kw": 100,
+    "proposed_kw": 20,
+    "hours": 1000,
+    "tariff_per_kwh": 2,
+    "investment": 200000,
+    "years": 3,
+    "discount": 0.1,
+    "expected": {
+      "savings": 160000,
+      "npv": 197896.31855747552
+    }
+  },
+  "pilot_c": {
+    "basis": {
+      "name": "Pilot C · Synthetic process plant",
+      "location": "Synthetic India site",
+      "currency": "INR",
+      "year": 2026,
+      "basis": "greenfield",
+      "capacity": 100,
+      "product_unit": "t",
+      "hours": 1000,
+      "basis_notes": "Synthetic production and annual cost quantities for reconciliation only.",
+      "exclusions": "Excludes land, permits, escalation, ramp-up and financing.",
+      "balance_reference": "Synthetic basis: 200 t/year feed, 100 t/year saleable output.",
+      "data_status": "synthetic"
+    },
+    "equipment": [
+      {
+        "area": "Processing",
+        "material": "Synthetic carbon steel specification",
+        "source": "Synthetic case assumption",
+        "conditions": "Demonstration service; pressure and temperature set by external design basis",
+        "scope_notes": "Equipment supply only, installed costs listed separately",
+        "boundary": "ISBL",
+        "mode": "user supplied",
+        "scope": "purchase only",
+        "sizing": "externally calculated",
+        "unit_cost": 100000,
+        "source_year": 2026,
+        "source_currency": "INR",
+        "source_location": "Synthetic India site",
+        "escalation": 1,
+        "fx": 1,
+        "location_factor": 1,
+        "adjustment_basis": "",
+        "tag": "P-101",
+        "type": "Pump",
+        "quantity": 2,
+        "specification": "36 m³/h each"
+      },
+      {
+        "area": "Processing",
+        "material": "Synthetic carbon steel specification",
+        "source": "Synthetic case assumption",
+        "conditions": "Demonstration service; pressure and temperature set by external design basis",
+        "scope_notes": "Equipment supply only, installed costs listed separately",
+        "boundary": "ISBL",
+        "mode": "user supplied",
+        "scope": "purchase only",
+        "sizing": "externally calculated",
+        "unit_cost": 100000,
+        "source_year": 2026,
+        "source_currency": "INR",
+        "source_location": "Synthetic India site",
+        "escalation": 1,
+        "fx": 1,
+        "location_factor": 1,
+        "adjustment_basis": "",
+        "tag": "E-201",
+        "type": "Heat exchanger",
+        "quantity": 1,
+        "specification": "80 kW nominal duty"
+      }
+    ],
+    "capital": [
+      {
+        "line_id": "C-01",
+        "category": "Installation",
+        "boundary": "ISBL",
+        "tag": "P-101",
+        "amount": 40000,
+        "source": "Synthetic scoped estimate"
+      },
+      {
+        "line_id": "C-02",
+        "category": "Installation",
+        "boundary": "ISBL",
+        "tag": "E-201",
+        "amount": 30000,
+        "source": "Synthetic scoped estimate"
+      },
+      {
+        "line_id": "C-03",
+        "category": "Utilities and offsites",
+        "boundary": "OSBL",
+        "tag": "",
+        "amount": 50000,
+        "source": "Synthetic scoped estimate"
+      },
+      {
+        "line_id": "C-04",
+        "category": "Engineering and construction",
+        "boundary": "ISBL",
+        "tag": "",
+        "amount": 42000,
+        "source": "Synthetic scoped estimate"
+      }
+    ],
+    "operating": [
+      {
+        "line_id": "O-feed",
+        "category": "Raw materials",
+        "quantity": 200,
+        "quantity_unit": "t",
+        "rate": 300,
+        "behavior": "variable",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-electrical",
+        "category": "Electricity",
+        "quantity": 20000,
+        "quantity_unit": "kWh",
+        "rate": 4,
+        "behavior": "variable",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-demand",
+        "category": "Electricity",
+        "quantity": 1,
+        "quantity_unit": "annual demand charge",
+        "rate": 12000,
+        "behavior": "fixed",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-steam",
+        "category": "Steam",
+        "quantity": 80,
+        "quantity_unit": "t",
+        "rate": 250,
+        "behavior": "variable",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-water",
+        "category": "Process water",
+        "quantity": 1000,
+        "quantity_unit": "m³",
+        "rate": 5,
+        "behavior": "variable",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-labour",
+        "category": "Operating labour",
+        "quantity": 1,
+        "quantity_unit": "annual allowance",
+        "rate": 30000,
+        "behavior": "fixed",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-maint",
+        "category": "Maintenance",
+        "quantity": 1,
+        "quantity_unit": "annual allowance",
+        "rate": 25000,
+        "behavior": "fixed",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-waste",
+        "category": "Waste treatment",
+        "quantity": 1,
+        "quantity_unit": "annual allowance at full use",
+        "rate": 8000,
+        "behavior": "variable",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      },
+      {
+        "line_id": "O-admin",
+        "category": "Overheads",
+        "quantity": 1,
+        "quantity_unit": "annual allowance",
+        "rate": 10000,
+        "behavior": "fixed",
+        "source": "Synthetic consumption and rate",
+        "area": "Plant shared",
+        "tag": "",
+        "baseline_quantity": null
+      }
+    ],
+    "finance": {
+      "contingency": 0.1,
+      "working_capital": 35000,
+      "depreciable_capital": 0,
+      "construction": 1,
+      "years": 5,
+      "utilization": 1,
+      "product_price": 4000,
+      "baseline_revenue": 0,
+      "tax": 0,
+      "discount": 0.1,
+      "residual": 0,
+      "price_basis": "real"
+    }
+  },
+  "pilot_c_expected": {
+    "tci": 543200,
+    "opex": 250000,
+    "unit_opex": 2500,
+    "npv": 47150.26171833748
+  }
+}

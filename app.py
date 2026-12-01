@@ -1,7 +1,8 @@
 from dataclasses import replace
 from math import isfinite
+from os import environ
 
-from flask import Flask, render_template, request, session
+from flask import Flask, redirect, render_template, request, session, url_for
 from tea_engine import (
     units,
     UtilityLoad,
@@ -13,8 +14,12 @@ from tea_engine import (
     npv_at_rate,
 )
 from tea_engine.valve import ValvePower, valve_power
+from tea_engine.sizing import counterflow_area
+from plant_projects import init_projects
 
 app = Flask(__name__)
+app.config["LOCAL_PROJECTS"] = environ.get("SAMAVESH_LOCAL_PROJECTS") == "1"
+init_projects(app)
 app.secret_key = "samavesh-psi-lab-2026"
 
 TEAM = [
@@ -304,6 +309,7 @@ def _run_tea(equipment, purchase_default, factor_default, loads, *, material_fie
         hx_type=equipment, shell_material=request.form.get(material_field) or material_default,
         tube_material=secondary_material, design=design or {},
         capex=capex, opex=opex, econ=econ, rows=rows, discount_rate=rate,
+        illustrative_purchase_cost=not request.form.get("purchase_cost", "").strip(),
         plant_life=plant_life, chart_data=chart_data,
     )
 
@@ -322,6 +328,17 @@ def calculate():
     }
     pressure_label, design_pressure = _pressure("design_pressure")
     design[pressure_label] = design_pressure
+    sizing_fields = ("sizing_duty_kw", "overall_u", "hot_in", "hot_out", "cold_in", "cold_out")
+    if any(request.form.get(field, "").strip() for field in sizing_fields):
+        inputs = [_num(field, minimum=-273.15 if field in sizing_fields[2:] else 0)
+                  for field in sizing_fields]
+        if any(value is None for value in inputs):
+            raise CalculationInputError("Complete all counterflow area screening inputs.")
+        try:
+            lmtd, area = counterflow_area(*inputs)
+        except ValueError as error:
+            raise CalculationInputError(str(error)) from error
+        design.update({"Counterflow LMTD (K)": lmtd, "Screening heat-transfer area (m²)": area})
     return _run_tea(request.form.get("hx_type") or "Shell and Tube", 50000, 3.291,
                     [_utility("Purchased heat (or cooling, as entered)", duty)],
                     material_field="shell_material",
@@ -488,6 +505,8 @@ def calculate_mill():
 
 @app.route("/net-capex")
 def net_capex():
+    if app.config["LOCAL_PROJECTS"]:
+        return redirect(url_for("projects.list_projects"))
     return render_template("net_capex.html")
 
 

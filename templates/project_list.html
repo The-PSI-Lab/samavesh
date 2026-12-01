@@ -1,0 +1,21 @@
+{% extends "_project_shell.html" %}
+{% from "_project_fields.html" import basis_fields %}
+{% block title %}Plant projects{% endblock %}
+{% block content %}
+<h1>Plant projects</h1>
+<form action="{{ url_for('projects.demo_project') }}" method="post">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button type="submit" class="btn-pdf">Open a synthetic demo project</button>
+</form>
+{% if projects %}
+<ul>{% for key, basis in projects %}<li><a href="{{ url_for('projects.detail', project=key) }}">{{ basis.name }}</a> · {{ basis.location }} · {{ basis.currency }} {{ basis.year }}</li>{% endfor %}</ul>
+{% endif %}
+<section class="panel">
+  <h2>Create a project</h2>
+  <form method="post" class="project-form">
+    <input type="hidden" name="token" value="{{ token }}">
+    {{ basis_fields() }}
+    <button class="btn-pdf">Create project</button>
+  </form>
+</section>
+{% endblock %}

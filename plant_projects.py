@@ -1,0 +1,189 @@
+"""Opt-in local project workspace backed by immutable SQLite revisions."""
+
+import hmac
+import json
+import secrets
+import sqlite3
+from contextlib import closing, contextmanager
+from ipaddress import ip_address
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+
+from tea_engine import plant
+
+
+projects = Blueprint("projects", __name__, url_prefix="/projects")
+
+
+def init_projects(app):
+    app.extensions["local_projects_token"] = secrets.token_hex(32)
+    app.register_blueprint(projects)
+
+
+@projects.before_request
+def local_only():
+    host = urlsplit("//" + request.host).hostname
+    if not current_app.config.get("LOCAL_PROJECTS") or host not in ("localhost", "127.0.0.1", "::1"):
+        abort(404)
+    try:
+        loopback = ip_address(request.remote_addr).is_loopback
+    except ValueError:
+        loopback = False
+    if not loopback:
+        abort(404)
+    if request.method == "POST" and not hmac.compare_digest(
+        request.form.get("token", "").encode(), token().encode()
+    ):
+        abort(400, "Reload the local workspace and retry.")
+
+
+def token():
+    return current_app.extensions["local_projects_token"]
+
+
+@contextmanager
+def database():
+    location = Path(current_app.config.get("PROJECT_DB") or Path(current_app.instance_path) / "projects.sqlite3")
+    location.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(location)) as connection, connection:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS revisions ("
+            "project TEXT, revision INTEGER, snapshot TEXT NOT NULL, "
+            "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(project, revision))"
+        )
+        yield connection
+
+
+def snapshot(connection, project, revision=None):
+    if revision is not None:
+        row = connection.execute(
+            "SELECT revision, snapshot FROM revisions WHERE project=? AND revision=?", (project, revision)
+        ).fetchone()
+    else:
+        row = connection.execute(
+            "SELECT revision, snapshot FROM revisions WHERE project=? ORDER BY revision DESC LIMIT 1",
+            (project,),
+        ).fetchone()
+    if row is None:
+        abort(404)
+    return row[0], json.loads(row[1])
+
+
+@projects.get("/")
+def list_projects():
+    with database() as connection:
+        rows = connection.execute(
+            "SELECT r.project, r.snapshot FROM revisions r JOIN "
+            "(SELECT project, MAX(revision) AS latest FROM revisions GROUP BY project) x "
+            "ON r.project=x.project AND r.revision=x.latest ORDER BY r.created_at DESC"
+        ).fetchall()
+    return render_template("project_list.html", projects=[(key, json.loads(value)["basis"]) for key, value in rows],
+                           token=token())
+
+
+@projects.post("/")
+def create_project():
+    try:
+        basis = plant.design_basis(request.form)
+    except ValueError as error:
+        abort(422, str(error))
+    return _insert_project(dict(basis=basis, equipment=[], capital=[], operating=[], finance=None))
+
+
+@projects.post("/demo")
+def demo_project():
+    example = Path(__file__).parent / "validation" / "synthetic_pilots.json"
+    data = json.loads(example.read_text(encoding="utf-8"))["pilot_c"]
+    plant.estimate(data)
+    return _insert_project(data)
+
+
+def _insert_project(data):
+    key = uuid4().hex
+    data["method_version"] = plant.METHOD_VERSION
+    data["calculated"] = plant.estimate(data)
+    with database() as connection:
+        connection.execute("INSERT INTO revisions(project, revision, snapshot) VALUES (?,1,?)",
+                           (key, json.dumps(data, allow_nan=False)))
+    return redirect(url_for("projects.detail", project=key), code=303)
+
+
+def _render(project, revision, data, *, historical=False, report=False):
+    result = data["calculated"]
+    if report:
+        html = render_template("plant_report.html", project=project, data=data, result=result,
+                               revision=revision, symbol=data["basis"]["currency"] + " ")
+        return html, 200, {"Content-Disposition": f'attachment; filename="samavesh-{project}-r{revision}.html"',
+                           "Cache-Control": "no-store"}
+    return render_template(
+        "project_detail.html", project=project, revision=revision, data=data, result=result,
+        equipment_types=plant.EQUIPMENT_TYPES, capital_categories=plant.CAPITAL_CATEGORIES,
+        operating_categories=plant.OPERATING_CATEGORIES, token=token(), historical=historical,
+        symbol=data["basis"]["currency"] + " ",
+    )
+
+
+@projects.get("/<project>")
+def detail(project):
+    with database() as connection:
+        revision, data = snapshot(connection, project)
+    return _render(project, revision, data)
+
+
+@projects.get("/<project>/revisions/<int:revision>")
+def historical_detail(project, revision):
+    with database() as connection:
+        _, data = snapshot(connection, project, revision)
+    return _render(project, revision, data, historical=True)
+
+
+@projects.get("/<project>/revisions/<int:revision>/report")
+def report(project, revision):
+    with database() as connection:
+        _, data = snapshot(connection, project, revision)
+    return _render(project, revision, data, report=True)
+
+
+_LINES = {"equipment": ("tag", plant.equipment_entry),
+          "capital": ("line_id", plant.capital_entry),
+          "operating": ("line_id", plant.operating_entry)}
+
+
+@projects.post("/<project>")
+def revise(project):
+    form = request.form
+    try:
+        with database() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            revision, data = snapshot(connection, project)
+            if str(revision) != form.get("revision"):
+                abort(409, "Open the latest project revision before making another edit.")
+            group = form.get("group")
+            if group == "basis":
+                data["basis"] = plant.design_basis(form)
+            elif group == "finance":
+                data["finance"] = plant.assumptions(form)
+            elif group in _LINES:
+                key, parser = _LINES[group]
+                if form.get("action") == "remove":
+                    selected = form.get(key, "").strip().casefold()
+                else:
+                    entry = parser(form)
+                    selected = entry[key].casefold()
+                data[group] = [line for line in data[group] if line[key].casefold() != selected]
+                if form.get("action") != "remove":
+                    data[group].append(entry)
+            else:
+                abort(400)
+            data["method_version"] = plant.METHOD_VERSION
+            data["calculated"] = plant.estimate(data)
+            connection.execute("INSERT INTO revisions(project, revision, snapshot) VALUES (?,?,?)",
+                               (project, revision + 1, json.dumps(data, allow_nan=False)))
+    except ValueError as error:
+        abort(422, str(error))
+    except ArithmeticError:
+        abort(422, "Reduce input magnitudes. The calculation exceeded the supported range.")
+    return redirect(url_for("projects.detail", project=project), code=303)
