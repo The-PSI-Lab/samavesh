@@ -4,6 +4,10 @@ Document MGT-001 · v0.2 · Second-stage handover for review · 2026-11-29
 
 This is the discovery handover. The [Sprint 0 and Sprint 1 handover](SPRINT_1_HANDOVER.md) supersedes its Git status and engineering implementation status. Commercial data rights and release approvals remain open.
 
+## Current MVP verification
+
+The dataset-driven suite verifies the local screening MVP with 36 equipment cases and both synthetic 100 KLPD ethanol scenarios. Independent arithmetic passed for all 38 cases. Both plant projects passed browser entry, revisions and report-download reconciliation. The shared equipment report overflowed in all 18 mobile-width cases. Use the [dataset validation runbook](../08-quality/DATASET_VALIDATION.md) and the local reports for results and defect evidence. The historical discovery findings below describe an earlier revision. Industrial validation, cost-data usage rights and qualified engineering acceptance remain open.
+
 ## Founder and business owner
 
 SAMAVESH is an equipment-level TEA prototype with 18 live equipment form pages. It accepts costs and most engineering quantities as inputs. The near-term commercial proposal is a pay-per-report equipment screening study, supported by approved Indian quotes and utility inputs. An existing plant manager or consultant can use a reviewed report to decide whether to commission further engineering. The potential differentiator is visible scope, provenance and local pricing evidence. Buyer demand and margins remain unmeasured. [Business strategy](../01-business/BUSINESS_AND_COMMERCIAL_STRATEGY.md)

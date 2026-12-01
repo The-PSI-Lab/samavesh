@@ -2,6 +2,10 @@
 
 Document GOV-001 · v0.2 · 2026-11-29 · Second-stage review handover
 
+## Dataset-driven validation · 2026-12-01
+
+Local branch `test/dataset-validation` contains the validation harness for application baseline `d545312`. The [dataset validation runbook](docs/08-quality/DATASET_VALIDATION.md) records input checksums, commands, evidence scope and the next milestone. Backend comparisons passed for 36 equipment cases and both ethanol projects. Both plant projects also passed the browser workflow and report reconciliation. All 18 equipment reports exercised at 390 px overflowed horizontally. Keep the existing workbooks and generated reports outside Git. Review the local HTML dashboard and the Excel defect register before approving product changes. Independent plant observations, commercial cost-data rights and qualified engineering approval remain open.
+
 ## Accelerated MVP · 2026-12-01
 
 Sprint 1 was verified (14 passing tests) and committed locally as `5960fc3`. Development is on `feature/accelerated-mvp`. The existing `.venv` is excluded from the checkpoint.

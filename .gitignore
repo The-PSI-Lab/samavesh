@@ -5,3 +5,8 @@ __pycache__/
 venv/
 .venv/
 instance/
+validation_data/
+validation_reports/
+outputs/
+.pytest_cache/
+SAMAVESH_latest.zip

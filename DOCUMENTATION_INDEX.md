@@ -32,5 +32,6 @@ Document GOV-002 · v0.2 · 2026-11-29 · Second-stage review
 | Sprint 0/1 changes, before-and-after figures, results and Sprint 2 | [Sprint handover](docs/11-management/SPRINT_1_HANDOVER.md) · [Regression and acceptance suite](tests/test_engineering.py) |
 | Local project MVP, report, cost basis, sizing priorities and startup | [Accelerated MVP checkpoint](docs/11-management/ACCELERATED_MVP.md) |
 | Industrial observations, independent validation splits and synthetic pilots | [Validation workstream](docs/08-quality/INDUSTRIAL_VALIDATION.md) |
+| Dataset automation, engineering and browser evidence, and reproduction commands | [Dataset validation](docs/08-quality/DATASET_VALIDATION.md) |
 
 Related topics are consolidated by domain. Cost and formula evidence appears once and is referenced by product and quality documents. Design guidance lives with the live audit and report specification. Begin with [PLANS](PLANS.md) for current status.
