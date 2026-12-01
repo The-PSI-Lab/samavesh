@@ -2,6 +2,12 @@
 
 Document GOV-001 · v0.2 · 2026-11-29 · Second-stage review handover
 
+## Current checkpoint
+
+Sprint 0 is complete at documentation-only commit `b386a06` on `docs/project-discovery`. Sprint 1 local implementation and synthetic tests are complete on `feature/engineering-correctness`, with changes held uncommitted for review. The 18 corrected equipment cases and the 14-test suite passed. No production action occurred. Commercial rights, engineering reviewer approval, estimate classification and Render revision/staging remain unresolved.
+
+See the [sprint handover](docs/11-management/SPRINT_1_HANDOVER.md), [methodology](docs/05-engineering/SPRINT_1_METHODOLOGY.md) and [backlog](docs/10-development/ROADMAP_AND_BACKLOG.md#sprint-status) for the verification record, remaining work and proposed Sprint 2. The discovery chronology below describes the earlier phase.
+
 | Stage | Status and continuation |
 | --- | --- |
 | 0 · Access and baseline | Complete. Local checkout `github/samavesh`, clean `master` tracking `origin/master` before editing, SHA `590a76bbd6bd726ed7de03780abd89b3ace46905`. Fourth-edition PDF readable in the parent workspace. |

@@ -2,6 +2,8 @@
 
 Document ENG-001 · v0.1 · Draft for engineering approval · 2026-11-29
 
+This document describes the audited prototype. For the current working tree, FORM-0009 and FORM-0010 supersede the historical utility-sign convention, FORM-0012 supersedes historical valve conversion behavior, and FORM-0005–0008 use the corrected annual cash and input guards. See [implemented Sprint 1 formula and decisions](SPRINT_1_METHODOLOGY.md).
+
 Scope is the prototype calculation boundary and the evidence required to use it commercially. Intended readers are process engineers, estimators and software maintainers. Code references follow [E-01 and E-04](../00-governance/EVIDENCE_REGISTER.md). Book references are printed page numbers in Seider, Lewin, Seader, Widagdo, Gani and Ng, *Product and Process Design Principles*, 4th ed., Wiley, 2017. Chapter 16 begins on printed p. 426 (PDF page 462) and Chapter 17 on p. 498 (PDF page 534).
 
 ## Design basis and equipment coverage

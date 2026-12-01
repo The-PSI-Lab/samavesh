@@ -44,15 +44,19 @@
 
   // 2. OPEX breakdown
   Plotly.newPlot("chart-opex", [{
-    type: "pie",
-    labels: D.opex_breakdown.labels,
-    values: D.opex_breakdown.values,
-    hole: 0.5,
-    sort: false,
-    marker: { colors: [RED, GREEN] },
-    textinfo: "label+percent",
-    hovertemplate: "%{label}<br>" + cur + "%{value:,.0f}<extra></extra>"
-  }], layout({ title: { text: "OPEX split" }, showlegend: false }), CONFIG);
+    type: "bar",
+    x: D.opex_breakdown.labels,
+    y: D.opex_breakdown.values,
+    marker: { color: D.opex_breakdown.values.map(function (value) {
+      return value < 0 ? RED : GREEN;
+    }) },
+    hovertemplate: "%{x}<br>" + cur + "%{y:,.2f}<extra></extra>"
+  }], layout({
+    title: { text: "Annual operating cash components" },
+    yaxis: { title: cur + "/year", zerolinecolor: INK }
+  }), CONFIG);
+
+  if (!D.npv_sensitivity) return;
 
   // 3. Net cash flow
   var net = D.cashflow.net;
@@ -90,7 +94,7 @@
   var s = D.npv_sensitivity;
   Plotly.newPlot("chart-npv-sens", [
     {
-      type: "scatter", mode: "lines+markers", name: "Utility cost",
+      type: "scatter", mode: "lines+markers", name: "Purchase tariffs",
       x: s.pct_changes, y: s.utility,
       line: { color: GREEN, width: 2 },
       hovertemplate: "%{x:+d}% utility<br>NPV " + cur + "%{y:,.0f}<extra></extra>"
@@ -125,7 +129,7 @@
                   line: { color: RED, width: 1.5, dash: "dash" } });
   }
   Plotly.newPlot("chart-discount-sens", traces, layout({
-    title: { text: "Discount-rate sensitivity" + (D.irr ? "  (IRR " + (D.irr * 100).toFixed(1) + "%)" : "") },
+    title: { text: "Discount-rate sensitivity" + (Number.isFinite(D.irr) ? "  (IRR " + (D.irr * 100).toFixed(1) + "%)" : "") },
     xaxis: { title: "Discount rate (%)", gridcolor: GRID, zeroline: false },
     yaxis: { title: "NPV " + cur, gridcolor: GRID, zerolinecolor: INK },
     shapes: shapes, showlegend: false

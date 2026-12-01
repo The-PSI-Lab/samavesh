@@ -69,17 +69,34 @@
     <div class="row"><span><span class="label">Shell</span> &nbsp; {{ shell_material }}</span><span><span class="label">Tube</span> &nbsp; {{ tube_material }}</span><span><span class="label">Currency</span> &nbsp; {{ currency }}</span></div>
   </div>
 
+  {% macro money(value) -%}
+    {% if value is none %}N/A{% elif value < 0 %}-{{ symbol }}{{ "{:,.2f}".format(-value) }}{% else %}{{ symbol }}{{ "{:,.2f}".format(value) }}{% endif %}
+  {%- endmacro %}
+  {% macro number(value, format="{:,.2f}") -%}
+    {{ "N/A" if value is none else format.format(value) }}
+  {%- endmacro %}
+  {% macro payback(years) -%}
+    {% if years is none %}N/A{% elif years < 1 %}{{ "{:.1f}".format(years * 365) }} days{% else %}{{ "{:.2f}".format(years) }} yr{% endif %}
+  {%- endmacro %}
+
   <!-- 1. ECONOMIC SUMMARY -->
   <div class="rpt-section">
     <div class="rpt-section-title">1. Economic Summary</div>
+    {% if econ is none %}
+    <p>Financial metrics and cash flow are unavailable until the purchased loads, tariffs and any applicable baseline are complete.</p>
+    {% endif %}
     <table class="rpt">
-      <tr><td class="l">Net Present Value (NPV)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(econ.npv) }}</td></tr>
-      <tr><td class="l">Discount Rate</td><td class="r">{{ "{:.1f}".format(econ.discount_rate*100) }}%</td></tr>
-      <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
-      <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.1f}".format(econ.simple_payback_years * 365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
-      <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.1f}".format(econ.discounted_payback_years * 365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Economic basis</td><td class="r">{{ "Brownfield (incremental)" if opex.project_basis == "brownfield" else "Greenfield (standalone)" }}</td></tr>
+      <tr><td class="l">Net Present Value (NPV)</td><td class="r">{{ money(econ.npv if econ else none) }}</td></tr>
+      <tr><td class="l">Discount Rate</td><td class="r">{{ "{:.1f}".format(discount_rate*100) }}%</td></tr>
+      <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ and econ.irr is not none %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Simple Payback Period</td><td class="r">{{ payback(econ.simple_payback_years if econ else none) }}</td></tr>
+      <tr><td class="l">Discounted Payback Period</td><td class="r">{{ payback(econ.discounted_payback_years if econ else none) }}</td></tr>
       <tr><td class="l">Plant Life</td><td class="r">{{ plant_life }} years</td></tr>
     </table>
+    {% if econ %}
+    <p>These equipment cash flows include utility and maintenance effects only. An unavailable IRR has no supported unique root. Unavailable payback indicates no calculated investment recovery within the horizon or no upfront investment.</p>
+    {% endif %}
   </div>
 
   <!-- 2. CAPEX -->
@@ -100,38 +117,56 @@
   <div class="rpt-section">
     <div class="rpt-section-title">3. OPEX (Annual)</div>
     <table class="rpt">
-      <tr><td class="l">Heat Duty</td><td class="r">{{ "{:,.1f}".format(si.heat_duty_kw) }} kW</td></tr>
-      <tr><td class="l">Operating Hours</td><td class="r">{{ "{:,.0f}".format(opex.operating_hours) }} h/yr</td></tr>
-      <tr><td class="l">Annual Energy Recovered</td><td class="r">{{ "{:,.0f}".format(opex.annual_energy_kwh) }} kWh</td></tr>
-      <tr><td class="l">Utility Cost</td><td class="r">{{ symbol }}{{ "{:.4f}".format(opex.utility_cost_per_kwh) }}/kWh</td></tr>
-      <tr><td class="l">Gross Annual Savings</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex.annual_savings) }}</td></tr>
-      <tr><td class="l">Maintenance ({{ "{:.0f}".format(opex.maintenance_fraction*100) }}%)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex.maintenance_cost) }}</td></tr>
-      <tr style="font-weight:700;border-top:2px solid #000;"><td class="l" style="font-weight:700;">Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex.net_annual_benefit) }}</td></tr>
+      <tr><td class="l">Operating hours</td><td class="r">{{ number(opex.operating_hours) }} h/yr</td></tr>
+      {% for line in opex.utilities %}
+      <tr><th colspan="2" class="l">{{ line.name }}</th></tr>
+      <tr><td class="l">Purchased energy (kWh)</td><td class="r">{{ number(line.purchased_kwh) }}</td></tr>
+      <tr><td class="l">Purchase tariff per kWh</td><td class="r">{{ symbol ~ "{:,.4f}".format(line.purchase_rate) if line.purchase_rate is not none else "N/A" }}</td></tr>
+      <tr><td class="l">Purchased energy cost</td><td class="r">{{ money(line.purchase_cost) }}</td></tr>
+      {% if opex.project_basis == "brownfield" %}
+      <tr><td class="l">Baseline purchased energy (kWh)</td><td class="r">{{ number(line.baseline_kwh) }}</td></tr>
+      <tr><td class="l">Avoided purchased energy (kWh)</td><td class="r">{{ number(line.avoided_kwh) }}</td></tr>
+      <tr><td class="l">Baseline purchased energy cost</td><td class="r">{{ money(line.baseline_purchase_cost) }}</td></tr>
+      <tr><td class="l">Baseline export revenue</td><td class="r">{{ money(line.baseline_export_revenue) }}</td></tr>
+      {% endif %}
+      <tr><td class="l">Internally recovered energy (kWh)</td><td class="r">{{ number(line.recovered_kwh) }}</td></tr>
+      <tr><td class="l">Exported energy (kWh)</td><td class="r">{{ number(line.export_kwh) }}</td></tr>
+      <tr><td class="l">Export revenue</td><td class="r">{{ money(line.export_revenue) }}</td></tr>
+      {% endfor %}
+      <tr><th colspan="2" class="l">Operating totals</th></tr>
+      <tr><td class="l">Net utility expenditure</td><td class="r">{{ money(opex.net_utility_expenditure) }}</td></tr>
+      <tr><td class="l">Maintenance</td><td class="r">{{ money(opex.maintenance_cost) }}</td></tr>
+      <tr><td class="l">Operating expenditure</td><td class="r">{{ money(opex.operating_expenditure) }}</td></tr>
+      {% if opex.project_basis == "brownfield" %}
+      <tr><td class="l">Baseline net utility expenditure</td><td class="r">{{ money(opex.baseline_utility_cost) }}</td></tr>
+      <tr><td class="l">Baseline maintenance</td><td class="r">{{ money(opex.baseline_maintenance_cost) }}</td></tr>
+      <tr><td class="l">Baseline operating expenditure</td><td class="r">{{ money(opex.baseline_operating_expenditure) }}</td></tr>
+      <tr><td class="l">Avoided purchase cost</td><td class="r">{{ money(opex.avoided_utility_cost) }}</td></tr>
+      <tr><td class="l">Incremental operating cost</td><td class="r">{{ money(opex.incremental_operating_cost) }}</td></tr>
+      {% endif %}
+      <tr><th class="l">Annual operating cash flow</th><td class="r">{{ money(opex.annual_cash) }}</td></tr>
     </table>
   </div>
 
-  <!-- 4. DESIGN INPUTS -->
+  {% if design %}
   <div class="rpt-section">
     <div class="rpt-section-title">4. Design Inputs</div>
     <table class="rpt">
-      <tr><td class="l">Heat Duty</td><td class="r">{{ "{:,.3f}".format(si.heat_duty_kw) }} kW</td></tr>
-      <tr><td class="l">Heat Transfer Area</td><td class="r">{{ "{:,.4f}".format(si.area_m2) }} m&sup2;</td></tr>
-      <tr><td class="l">Shell Inner Diameter</td><td class="r">{{ "{:,.4f}".format(si.shell_id_m) }} m</td></tr>
-      <tr><td class="l">Tube Length</td><td class="r">{{ "{:,.4f}".format(si.tube_length_m) }} m</td></tr>
-      <tr><td class="l">Tube Outside Diameter</td><td class="r">{{ "{:,.4f}".format(si.tube_od_m) }} m</td></tr>
-      <tr><td class="l">Number of Tubes</td><td class="r">{{ si.num_tubes }}</td></tr>
-      <tr><td class="l">Design Pressure</td><td class="r">{{ "{:,.0f}".format(si.pressure_pa) }} Pa</td></tr>
-      <tr><td class="l">Design Temperature</td><td class="r">{{ "{:,.2f}".format(si.temp_k) }} K</td></tr>
+      {% for label, value in design.items() %}
+      <tr><td class="l">{{ label }}</td><td class="r">{{ number(value, "{:,.4f}") if value is number else value if value is not none else "N/A" }}</td></tr>
+      {% endfor %}
     </table>
   </div>
+  {% endif %}
 
   <!-- 5. CASH FLOW -->
   <div class="rpt-section">
     <div class="rpt-section-title">5. Cash Flow Schedule</div>
     <table class="rpt">
-      <tr style="font-weight:700;border-bottom:2px solid #000;"><td class="c">Year</td><td class="r">Investment</td><td class="r">Benefit</td><td class="r">Net Flow</td><td class="r">Cumulative</td></tr>
+      <tr style="font-weight:700;border-bottom:2px solid #000;"><td class="c">Year</td><td class="r">Investment</td><td class="r">Operating cash</td><td class="r">Net Flow</td><td class="r">Cumulative</td></tr>
+      {% if not rows %}<tr><td colspan="5">Unavailable with incomplete operating inputs.</td></tr>{% endif %}
       {% for r in rows %}
-      <tr><td class="c">{{ r.year }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.investment) }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.benefit) }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.net_cash_flow) }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.cumulative) }}</td></tr>
+      <tr><td class="c">{{ r.year }}</td><td class="r">{{ money(r.investment) }}</td><td class="r">{{ money(r.benefit) }}</td><td class="r">{{ money(r.net_cash_flow) }}</td><td class="r">{{ money(r.cumulative) }}</td></tr>
       {% endfor %}
     </table>
   </div>
@@ -142,10 +177,12 @@
     <div class="chart-grid">
       <div class="chart-box"><div id="chart-capex"></div></div>
       <div class="chart-box"><div id="chart-opex"></div></div>
+      {% if econ %}
       <div class="chart-box full"><div id="chart-cashflow"></div></div>
       <div class="chart-box full"><div id="chart-cumulative"></div></div>
       <div class="chart-box"><div id="chart-npv-sens"></div></div>
       <div class="chart-box"><div id="chart-discount-sens"></div></div>
+      {% endif %}
     </div>
   </div>
 

@@ -3,11 +3,10 @@ economics.py
 ============
 Time-value-of-money measures, computed from the net cash flow list.
 
-    NPV  : numpy_financial.npv(discount_rate, cash_flows)
-           cash_flows[0] sits at year 0 and is NOT discounted (npf convention).
-    IRR  : numpy_financial.irr(cash_flows). Undefined when there is no sign
-           change or the solver fails -> returned as None.
-    Simple Payback   : TCI / Net Annual Benefit. None if benefit <= 0.
+    NPV  : Cash at year 0 is undiscounted.
+    IRR  : numpy_financial.irr(cash_flows), when the cash flows have one sign
+           change and the solver finds a finite result.
+    Simple Payback   : TCI / annual operating cash, limited to project life.
     Discounted Payback : first year the discounted cumulative cash flow turns
            non-negative, linearly interpolated within the year. None if it
            never recovers inside the plant life.
@@ -17,9 +16,11 @@ layer can print "N/A" instead of crashing or showing a misleading number.
 """
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import List, Optional
 
 import numpy_financial as npf
+from numpy.linalg import LinAlgError
 
 
 @dataclass
@@ -33,34 +34,48 @@ class EconomicsResult:
 
 def npv_at_rate(rate, cash_flows: List[float]) -> float:
     """NPV for an arbitrary rate. Used for the sensitivity sweeps too."""
-    return float(npf.npv(rate, cash_flows))
+    if not isfinite(rate) or rate <= -1 or not cash_flows:
+        raise ValueError("NPV needs cash flows and a finite discount rate above −100%.")
+    discount_factor = 1 / (1 + rate)
+    # Use inverse powers so large positive rates do not overflow the divisor.
+    try:
+        value = sum(cf * discount_factor ** year for year, cf in enumerate(cash_flows))
+    except OverflowError:
+        raise ValueError("Discounted cash flow is out of range.") from None
+    if not isfinite(value):
+        raise ValueError("Discounted cash flow is out of range.")
+    return value
 
 
 def _safe_irr(cash_flows: List[float]) -> Optional[float]:
+    signs = [flow > 0 for flow in cash_flows if flow]
+    if sum(a != b for a, b in zip(signs, signs[1:])) != 1:
+        return None
     try:
         value = npf.irr(cash_flows)
-    except Exception:
+    except (ValueError, ArithmeticError, LinAlgError):
         return None
-    if value is None:
-        return None
-    # npf.irr returns nan when there is no real solution.
-    if value != value:  # nan check without importing math
+    if value is None or not isfinite(value) or value <= -1:
         return None
     return float(value)
 
 
-def _simple_payback(tci, net_annual_benefit) -> Optional[float]:
-    if net_annual_benefit <= 0:
+def _simple_payback(tci, net_annual_benefit, operating_years) -> Optional[float]:
+    if tci <= 0 or net_annual_benefit <= 0:
         return None
-    return tci / net_annual_benefit
+    years = tci / net_annual_benefit
+    return years if years <= operating_years else None
 
 
 def _discounted_payback(cash_flows: List[float], rate) -> Optional[float]:
     """Year at which discounted cumulative cash flow first reaches zero."""
+    if cash_flows[0] >= 0:
+        return None
     cumulative = 0.0
+    discount_factor = 1 / (1 + rate)
     previous_cumulative = 0.0
     for year, cf in enumerate(cash_flows):
-        discounted = cf / ((1.0 + rate) ** year)
+        discounted = cf * discount_factor ** year
         previous_cumulative = cumulative
         cumulative += discounted
         if year > 0 and cumulative >= 0:
@@ -85,6 +100,6 @@ def compute_economics(cash_flows: List[float],
         discount_rate=discount_rate,
         npv=npv_at_rate(discount_rate, cash_flows),
         irr=_safe_irr(cash_flows),
-        simple_payback_years=_simple_payback(tci, net_annual_benefit),
+        simple_payback_years=_simple_payback(tci, net_annual_benefit, len(cash_flows) - 1),
         discounted_payback_years=_discounted_payback(cash_flows, discount_rate),
     )

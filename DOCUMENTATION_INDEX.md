@@ -28,5 +28,7 @@ Document GOV-002 · v0.2 · 2026-11-29 · Second-stage review
 | Independent cases, outputs and temporary local test environment | [Case notes and results](docs/08-quality/EQUIPMENT_VALIDATION_CASES.md) · [18-case CSV](docs/08-quality/EQUIPMENT_VALIDATION_CASES.csv) |
 | Equipment screening, module dependencies and bridge to complete platform | [Platform pathway](docs/02-product/PLATFORM_PATHWAY.md) |
 | Owner decisions and proposed first development sprint | [Decision brief](docs/11-management/OWNER_DECISIONS_AND_SPRINT.md) |
+| Sprint 1 equations, sign conventions, assumptions and decisions | [Implemented methodology](docs/05-engineering/SPRINT_1_METHODOLOGY.md) |
+| Sprint 0/1 changes, before-and-after figures, results and Sprint 2 | [Sprint handover](docs/11-management/SPRINT_1_HANDOVER.md) · [Regression and acceptance suite](tests/test_engineering.py) |
 
 Related topics are consolidated by domain. Cost and formula evidence appears once and is referenced by product and quality documents. Design guidance lives with the live audit and report specification. Begin with [PLANS](PLANS.md) for current status.

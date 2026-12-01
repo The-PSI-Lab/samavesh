@@ -19,7 +19,7 @@
         <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Reboiler Duty</label>
+            <label>Purchased reboiler duty</label>
             <div class="combo">
               <input type="number" step="any" name="reboiler_duty" required>
               <select name="reboiler_duty_unit">><option value="" disabled selected></option>
@@ -29,7 +29,7 @@
             </div>
           </div>
           <div class="field">
-            <label>Condenser Duty</label>
+            <label>Purchased condenser cooling duty</label>
             <div class="combo">
               <input type="number" step="any" name="condenser_duty">
               <select name="condenser_duty_unit">><option value="" disabled selected></option>
@@ -202,21 +202,11 @@
       </div>
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
+        {% from "_utility_fields.html" import project_basis, energy_service %}
+        {{ project_basis() }}
+        {{ energy_service("utility", "Reboiler heat") }}
+        {{ energy_service("cooling", "Condenser cooling") }}
         <div class="grid-3">
-          <div class="field">
-            <label>Utility Cost ($/kWh)</label>
-            <div class="combo">
-              <input type="number" step="any" name="utility_cost">
-              <select name="utility_cost_unit"><option value="" disabled selected></option>
-<option value="$/kWh">$/kWh</option>
-<option value="$/MWh">$/MWh</option>
-<option value="$/GJ">$/GJ</option>
-<option value="$/lb steam">$/lb steam</option>
-<option value="$/gal">$/gal</option>
-<option value="$/lb">$/lb</option>
-<option value="$/kg">$/kg</option></select>
-            </div>
-          </div>
           <div class="field">
             <label>Operating Hours (h/yr)</label>
             <input type="number" step="any" name="operating_hours">

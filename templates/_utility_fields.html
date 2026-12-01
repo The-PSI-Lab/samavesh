@@ -1,0 +1,74 @@
+{% macro project_basis() %}
+<div class="grid-3">
+  <div class="field">
+    <label for="project_basis">Economic basis</label>
+    <select id="project_basis" name="project_basis">
+      <option value="greenfield">Greenfield (standalone)</option>
+      <option value="brownfield">Brownfield (relative to baseline)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="baseline_maintenance">Baseline maintenance per year (brownfield)</label>
+    <input id="baseline_maintenance" type="number" name="baseline_maintenance" min="0" step="any">
+  </div>
+</div>
+<p>Enter costs and tariffs in the selected currency. For brownfield, enter the incremental capital cost and use comparable loads, hours and tariffs. Enter zero explicitly for any absent baseline purchase or maintenance.</p>
+{% endmacro %}
+
+{% macro energy_service(prefix, label) %}
+<div class="grid-3">
+  <div class="field">
+    <label for="{{ prefix }}_cost">{{ label }} purchase tariff</label>
+    <div class="combo">
+      <input id="{{ prefix }}_cost" type="number" min="0" step="any" name="{{ prefix }}_cost">
+      <select name="{{ prefix }}_cost_unit" aria-label="{{ label }} tariff unit">
+        <option value="$/kWh">per kWh</option>
+        <option value="$/MWh">per MWh</option>
+        <option value="$/GJ">per GJ</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="{{ prefix }}_baseline_kw">{{ label }} baseline purchased load (kW, brownfield)</label>
+    <input id="{{ prefix }}_baseline_kw" type="number" min="0" step="any" name="{{ prefix }}_baseline_kw">
+  </div>
+</div>
+<details>
+  <summary>{{ label }} recovery and export</summary>
+  <p>Report internally recovered load separately. Enter purchased load after internal recovery. Enter sold energy as export.</p>
+  <div class="grid-3">
+    <div class="field">
+      <label for="{{ prefix }}_recovered_kw">Internally recovered load (kW)</label>
+      <input id="{{ prefix }}_recovered_kw" type="number" min="0" step="any" name="{{ prefix }}_recovered_kw">
+    </div>
+    <div class="field">
+      <label for="{{ prefix }}_export_kw">Exported load (kW)</label>
+      <input id="{{ prefix }}_export_kw" type="number" min="0" step="any" name="{{ prefix }}_export_kw">
+    </div>
+    <div class="field">
+      <label for="{{ prefix }}_export_rate">Export tariff per kWh</label>
+      <input id="{{ prefix }}_export_rate" type="number" min="0" step="any" name="{{ prefix }}_export_rate">
+    </div>
+    <div class="field">
+      <label for="{{ prefix }}_baseline_export_kw">Baseline exported load (kW, brownfield)</label>
+      <input id="{{ prefix }}_baseline_export_kw" type="number" min="0" step="any" name="{{ prefix }}_baseline_export_kw">
+    </div>
+  </div>
+</details>
+{% endmacro %}
+
+{% macro power_basis() %}
+<div class="grid-3">
+  <div class="field">
+    <label for="power_basis">Entered power basis</label>
+    <select id="power_basis" name="power_basis">
+      <option value="electrical">Purchased electrical input</option>
+      <option value="shaft">Mechanical shaft power</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="drive_efficiency">Motor or drive efficiency (%, shaft input only)</label>
+    <input id="drive_efficiency" type="number" max="100" step="any" name="drive_efficiency">
+  </div>
+</div>
+{% endmacro %}

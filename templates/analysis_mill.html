@@ -49,15 +49,11 @@
       </div>
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
+        {% from "_utility_fields.html" import project_basis, energy_service, power_basis %}
+        {{ project_basis() }}
+        {{ power_basis() }}
+        {{ energy_service("utility", "Electricity") }}
         <div class="grid-3">
-          <div class="field"><label>Utility Cost ($/kWh)</label><div class="combo"><input type="number" step="any" name="utility_cost"><select name="utility_cost_unit"><option value="" disabled selected></option>
-<option value="$/kWh">$/kWh</option>
-<option value="$/MWh">$/MWh</option>
-<option value="$/GJ">$/GJ</option>
-<option value="$/lb steam">$/lb steam</option>
-<option value="$/gal">$/gal</option>
-<option value="$/lb">$/lb</option>
-<option value="$/kg">$/kg</option></select></div></div>
           <div class="field"><label>Operating Hours (h/yr)</label><input type="number" step="any" name="operating_hours"></div>
           <div class="field"><label>Maintenance (% of TCI)</label><input type="number" step="any" name="maintenance_pct"></div>
         </div>

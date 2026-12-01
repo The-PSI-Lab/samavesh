@@ -2,6 +2,8 @@
 
 QA-002 · v0.2 · Current behavior reproduced · Engineering approval pending · 2026-11-29
 
+The case history below records the audited prototype. The [Sprint 1 test suite](../../tests/test_engineering.py) uses the proposed values as corrected acceptance fixtures with explicit power boundaries and auxiliary inputs. Its separate characterization test reconciles the archived historical columns. Run `python -m unittest discover -s tests -v` from the checkout in the approved Python 3.11 environment. [Executed results](../11-management/SPRINT_1_HANDOVER.md#verification-and-remaining-scope)
+
 For the engineering reviewer and test maintainer. [The case CSV](EQUIPMENT_VALIDATION_CASES.csv) supplies one synthetic case for each of the 18 analysis POST routes. The [equipment review](../05-engineering/EQUIPMENT_REFERENCE_REVIEW.md) uses the same IDs. The figures exercise unit conversion, form mapping, economics and data flow. They do not benchmark textbook cost correlations, because the routes accept prices and factors without implementing them.
 
 ## Common fixture and reference calculation

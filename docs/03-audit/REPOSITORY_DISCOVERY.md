@@ -82,3 +82,18 @@ Each form collects more descriptive fields than the calculation projection neces
 | RISK-0002 | Chart delivery depends on a third-party script. Inline scripts and production headers, retention, backups and controls are unverified. | Review allowed sources, dependency provenance and production configuration before customer data. |
 
 No application edits were made during the assessment. Review owners are the software maintainer, engineering lead and a security reviewer. See the [evidence register](../00-governance/EVIDENCE_REGISTER.md).
+
+## Sprint 1 register update
+
+| Finding | Sprint disposition |
+| --- | --- |
+| BUG-0001 · Purchased load credited as savings | Corrected locally. Distinct purchase/export activity and explicit baseline drive signed operating cash and reports. |
+| BUG-0002 · Density-free valve flow | Corrected locally for incompressible liquids. Mass flow requires density, and electrical power requires the separate motor/drive efficiency. Compressible service and unrelated descriptive flow fields remain outside this model. |
+| BUG-0003 · Invalid units, numeric defaults and ranges | Corrected for calculation-driving fields. Incomplete valid inputs yield unavailable results, and invalid submitted quantities or units yield an actionable 422. Detailed engineering validation of descriptive inputs remains future work. |
+| BUG-0004 · Currency display and tariffs | Partially addressed. Inputs specify a common selected currency and unsupported tariff conversions are removed. Source currency/date, FX and procurement provenance remain open. |
+| BUG-0005 · Material balance and persistence | Open under the plant design and estimate revision work. |
+| DEBT-0001 · Duplicate orchestration and placeholder reports | Shared calculation and equipment-specific report input maps now used. |
+| DEBT-0002 · In-memory approval, dependency pinning and production evidence | Open. Regression suite reuses the approved local versions. Durable approval, a deployment dependency snapshot and staging are deferred. |
+| RISK-0001–0002 · Prototype report/approval security and commercial reliance | Open. Operational review and validated provenance remain release requirements. |
+
+[Sprint outcomes](../11-management/SPRINT_1_HANDOVER.md)

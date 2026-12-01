@@ -56,13 +56,13 @@
             </div>
           </div>
           <div class="field">
-            <label>Flow Rate</label>
+            <label>Liquid Flow Rate</label>
             <div class="combo">
               <input type="number" step="any" name="flow_rate">
               <select name="flow_rate_unit"><option value="" disabled selected></option>
 <option value="m3/h">m³/h</option>
 <option value="L/min">L/min</option>
-<option value="gal/min">gal/min</option>
+<option value="gal/min">US gal/min</option>
 <option value="kg/h">kg/h</option>
 <option value="lb/h">lb/h</option></select>
             </div>
@@ -124,27 +124,19 @@
       </div>
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
+        {% from "_utility_fields.html" import project_basis, energy_service %}
+        {{ project_basis() }}
+        {{ energy_service("utility", "Pumping electricity") }}
+        <p>This calculation uses incompressible liquid flow and a differential pressure. Include this loss only if it is outside any metered pump total.</p>
+        <div class="grid-3"><div class="field"><label for="liquid_density">Liquid density (kg/m³, required for mass flow)</label><input id="liquid_density" type="number" name="liquid_density" step="any"></div>
+        <div class="field"><label for="motor_efficiency">Motor or drive efficiency (%)</label><input id="motor_efficiency" type="number" name="motor_efficiency" step="any" max="100"></div></div>
         <div class="grid-3">
-          <div class="field">
-            <label>Utility Cost ($/kWh)</label>
-            <div class="combo">
-              <input type="number" step="any" name="utility_cost">
-              <select name="utility_cost_unit"><option value="" disabled selected></option>
-<option value="$/kWh">$/kWh</option>
-<option value="$/MWh">$/MWh</option>
-<option value="$/GJ">$/GJ</option>
-<option value="$/lb steam">$/lb steam</option>
-<option value="$/gal">$/gal</option>
-<option value="$/lb">$/lb</option>
-<option value="$/kg">$/kg</option></select>
-            </div>
-          </div>
           <div class="field">
             <label>Operating Hours (h/yr)</label>
             <input type="number" step="any" name="operating_hours">
           </div>
           <div class="field">
-            <label>Pump Efficiency (%)</label>
+            <label>Pump efficiency (%, hydraulic to shaft)</label>
             <input type="number" step="any" name="pump_efficiency">
           </div>
           <div class="field">

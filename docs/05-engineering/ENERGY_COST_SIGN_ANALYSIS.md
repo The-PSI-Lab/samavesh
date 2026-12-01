@@ -2,6 +2,8 @@
 
 ENG-003 · v0.2 · Reproduced in local Flask tests · Correction proposed · 2026-11-29
 
+This is the historical root-cause record. The Sprint 1 working tree implements and tests the correction. [Implemented rules and limitations](SPRINT_1_METHODOLOGY.md)
+
 ## Current behavior and root cause
 
 At commit `590a76b`, equipment routes pass thermal duty, shaft/electric power or inferred valve pumping power as `heat_duty_kw`. Distillation adds both thermal duty magnitudes at `app.py:244–246`. At `tea_engine/opex.py:27–30`, the model multiplies that kW by annual hours and a tariff, names the entire result `annual_savings`, and deducts maintenance. It has no utility carrier, consumption flag, measurement boundary or comparison baseline. This calculation could represent a verified avoided-load case when its input is specifically a reduction. In the current routes it is also applied to purchased utility loads, where the financial sign is reversed. Several routes instead force a zero energy value and the thickener ignores its rake-drive input.

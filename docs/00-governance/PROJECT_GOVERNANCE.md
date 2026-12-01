@@ -35,3 +35,5 @@ Use stable identifiers from the business requirement to the development task. Ma
 | Cost basis | Source, base date, location, currency, price scope and adjustment record. |
 
 See [open questions](OPEN_QUESTIONS.md) for unresolved inputs and [traceability](TRACEABILITY.csv) for requirement mapping.
+
+The owner authorized the documentation-only baseline commit and scoped local Sprint 1 work. DEC-0013 through DEC-0017 record the local engineering and architecture choices for that sprint. The authorization leaves independent engineering approval, commercial rights and publication decisions open. [Sprint methodology](../05-engineering/SPRINT_1_METHODOLOGY.md)
