@@ -13,6 +13,7 @@
   </nav>
   <main class="container">
     <form action="{{ url_for('calculate_pump') }}" method="POST" class="analysis-form">
+      <p class="equipment-input-scope">Supplied equipment screening · <a href="{{ url_for('sizing.calculate', model='pump') }}">Open engineering sizing</a></p>
       <input type="hidden" name="equipment" value="pump">
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">A</span><h3>Process specifications and screening inputs</h3></div>

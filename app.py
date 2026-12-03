@@ -16,10 +16,12 @@ from tea_engine import (
 from tea_engine.valve import ValvePower, valve_power
 from tea_engine.sizing import counterflow_area
 from plant_projects import init_projects
+from engineering_views import sizing
 
 app = Flask(__name__)
 app.config["LOCAL_PROJECTS"] = environ.get("SAMAVESH_LOCAL_PROJECTS") == "1"
 init_projects(app)
+app.register_blueprint(sizing)
 app.secret_key = "samavesh-psi-lab-2026"
 
 TEAM = [

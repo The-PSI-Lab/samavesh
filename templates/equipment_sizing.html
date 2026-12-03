@@ -1,0 +1,63 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Engineering sizing</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/psi-lab-logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav class="top-bar"><a class="back-link" href="{{ url_for('analysis', eq_type=model) }}">Supplied equipment screening</a></nav>
+<main class="container sizing-layout">
+  <h1>{{ title }} engineering sizing</h1>
+  <p>Enter process requirements for preliminary sizing. Screening remains available for entered equipment, greenfield costs and brownfield comparisons. Transfer any selected sizing result to screening explicitly.</p>
+  {% if error %}<p class="panel" role="alert">{{ error }}</p>{% endif %}
+  {% if result %}
+  {% set symbol = "₹" if result.currency == "INR" else "$" %}
+  {% from "_report_values.html" import money with context %}
+  <section class="panel" id="sizing-result">
+    <h2>Calculated sizing and utility cost</h2>
+    <p>{{ result.model }} · {{ result.applicability }}</p>
+    <dl>
+    {% for label, value in result.outputs.items() %}
+      <dt>{{ label }}</dt><dd>{% if label == "Annual utility expenditure" %}{{ money(value) }} {{ result.currency }}{% else %}{{ "{:,.6g}".format(value) if value is not none else "Unavailable" }}{% endif %}</dd>
+    {% endfor %}
+    </dl>
+    {% if result.warnings %}<ul>{% for warning in result.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+    <details>
+      <summary>Calculation details and provenance</summary>
+      <p>Inputs from {{ result.source }} · {{ result.provenance }}. {{ result.assumptions }}</p>
+      <p>{{ result.reference }}</p>
+      {% if model == "pump" %}
+      <p>Power follows ρgQH, with shaft and electrical loads divided by their respective efficiencies. System head uses pressure, elevation, velocity and Darcy/minor losses. Available NPSH uses absolute vessel and vapour pressures, elevation and suction loss.</p>
+      {% else %}
+      <p>Stream duty uses mass flow × heat capacity × temperature change. Area uses the larger reconciled duty divided by supplied U, correction factor and LMTD. Tube area uses π × outside diameter × effective length.</p>
+      {% endif %}
+      <dl>{% for label, value in result.details.items() %}<dt>{{ label }}</dt><dd>{{ "{:,.6g}".format(value) if value is number else value }}</dd>{% endfor %}</dl>
+    </details>
+    {% if local_projects %}<a href="{{ url_for('projects.cost_references') }}">Open local equipment costing and quote register</a>{% endif %}
+  </section>
+  {% endif %}
+  <form method="post">
+    {% for heading, specs in groups %}
+    <fieldset class="panel">
+      <legend>{{ heading }}</legend>
+      <div class="grid-3">
+      {% for key, label, control in specs %}
+        <label class="field">{{ label }}
+        {% if control is string %}
+          <input type="{{ control }}" {% if control == "number" %}step="any"{% endif %} name="{{ key }}" value="{{ values.get(key, '') }}">
+        {% else %}
+          <select name="{{ key }}">{% for option in control %}<option {% if option == values.get(key) %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+        {% endif %}
+        </label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <button class="btn-pdf">Calculate sizing</button>
+  </form>
+</main>
+</body>
+</html>

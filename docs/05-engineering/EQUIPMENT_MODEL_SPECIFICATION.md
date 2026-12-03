@@ -2,6 +2,8 @@
 
 ENG-006 · Proposed model contracts for 18 modules · 2026-12-02
 
+The [Sprint 3 handover](../11-management/SPRINT_3_HANDOVER.md) describes the pump and exchanger implementation, tested conditions and remaining limits. The wider equipment contracts below remain proposals.
+
 ## Shared requirements
 
 Preserve the current entered-duty, entered-power and vendor-price workflow. Add calculated sizing only as a separate versioned method selected by the user. Store property method, units, subtype, source, independent inputs, calculated values, solver status, validity checks, exclusions and reviewer on each revision. Allow a documented external estimate when a model is unavailable. Mark missing conditions and hold out-of-domain calculations for review.

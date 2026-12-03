@@ -2,6 +2,10 @@
 
 Document GOV-001 · v0.2 · 2026-11-29 · Second-stage review handover
 
+## Sprint 3 engineering sizing and costing · 2026-12-03
+
+The local feature/engineering-costing-foundation branch adds separate pump and exchanger sizing, a local quotation and capital estimate registry, and optional plant product revenue. See the [Sprint 3 handover](docs/11-management/SPRINT_3_HANDOVER.md) for implementation boundaries, evidence and Sprint 4 priorities. Cost data licensing and equipment model empirical approval remain open.
+
 ## Sprint 2 stabilization · 2026-12-02
 
 The local \`feature/mvp-stabilization\` branch starts at \`5a86aad\`. All 36 equipment workflows passed at 320, 390, 768, 1024 and 1440 px. Both ethanol scenarios passed revision and report-download checks. All 4,788 numerical comparisons match the original run exactly. Continue with qualified approval and the bounded sizing, costing registry and ethanol integration sequence in the [Sprint 2 handover](docs/11-management/SPRINT_2_HANDOVER.md). Preserve the original workbooks and validation evidence.

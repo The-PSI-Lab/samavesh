@@ -90,10 +90,11 @@
     <button class="btn-pdf">Save assumptions</button>
   </form>
 </details>
+{% include "_project_product_fields.html" %}
 <details class="panel">
   <summary>Remove a line in a new revision</summary>
-  {% for group, key in (("equipment", "tag"), ("capital", "line_id"), ("operating", "line_id")) %}
-  {% for line in data[group] %}
+  {% for group, key in (("equipment", "tag"), ("capital", "line_id"), ("operating", "line_id"), ("products", "line_id")) %}
+  {% for line in data.get(group, []) %}
   <form method="post">
     {{ revision_fields(token, revision, group) }}
     <input type="hidden" name="action" value="remove">

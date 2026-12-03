@@ -40,7 +40,7 @@
     <dt>Material and energy balance reference</dt><dd>{{ data.basis.balance_reference or "Not supplied" }}</dd>
     <dt>Exclusions</dt><dd>{{ data.basis.exclusions }}</dd>
     {% if data.finance %}
-    <dt>Financial assumptions</dt><dd>{{ data.finance.price_basis }} · {{ data.finance.construction }} construction years · {{ data.finance.years }} operating years · {{ "{:.2%}".format(data.finance.utilization) }} utilization · {{ "{:.2%}".format(data.finance.discount) }} discount · {{ "{:.2%}".format(data.finance.tax) }} tax · {{ money(data.finance.product_price) }} per {{ data.basis.product_unit }} · {{ money(data.finance.depreciable_capital) }} depreciation basis · {{ money(data.finance.residual) }} terminal residual</dd>
+    <dt>Financial assumptions</dt><dd>{{ data.finance.price_basis }} · {{ data.finance.construction }} construction years · {{ data.finance.years }} operating years · {{ "{:.2%}".format(data.finance.utilization) }} utilization · {{ "{:.2%}".format(data.finance.discount) }} discount · {{ "{:.2%}".format(data.finance.tax) }} tax · {% if result.products %}Separate product ledger{% else %}{{ money(data.finance.product_price) }} per {{ data.basis.product_unit }}{% endif %} · {{ money(data.finance.depreciable_capital) }} depreciation basis · {{ money(data.finance.residual) }} terminal residual</dd>
     {% endif %}
   </dl>
 </section>
@@ -80,6 +80,7 @@
     {% endfor %}</tbody>
   </table></div>
 </section>
+{% if result.products %}{% include "_plant_product_results.html" %}{% endif %}
 {% if result.finance %}
 <section class="panel">
   <h2>Project cash flow</h2>
@@ -92,8 +93,8 @@
       {% for value in (row.capital,row.working,row.revenue,row.opex,row.depreciation,row.tax,row.baseline_margin,row.residual,row.cash) %}<td>{{ money(value) }}</td>{% endfor %}
     </tr>{% endfor %}</tbody>
   </table></div>
-  <h3>NPV sensitivity to selling price</h3>
-  {% with points=result.finance.sensitivity, label="change", amount="npv", caption="NPV by selling-price change (%)" %}
+  <h3>{{ "NPV sensitivity to combined product revenue" if result.products else "NPV sensitivity to selling price" }}</h3>
+  {% with points=result.finance.sensitivity, label="change", amount="npv", caption="NPV by combined revenue change (%)" if result.products else "NPV by selling-price change (%)" %}
   {% include "_plant_chart.html" %}
   {% endwith %}
   <table><thead><tr><th>Price change</th><th>NPV</th></tr></thead>

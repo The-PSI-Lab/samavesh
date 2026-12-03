@@ -1,0 +1,37 @@
+
+<details class="panel">
+  <summary>Add or update a product revenue line</summary>
+  <p>Enter nameplate capacity and the matching annual, hourly or daily basis. Each line applies its utilization and saleable fraction once. Positive CO₂ pricing requires a documented recovery fraction and sale basis.</p>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "products") }}
+    {{ field("line_id", "Product line ID", "") }}
+    {{ field("name", "Product name", "") }}
+    {{ select("product_kind", "Product type", ("product", "by-product", "CO2")) }}
+    {{ field("capacity", "Nameplate capacity", "", "number") }}
+    {{ field("unit", "Sale unit (e.g. L or tonne)", "") }}
+    {{ select("operating_basis", "Capacity basis", ("annual", "hourly", "daily")) }}
+    <label>Scheduled hours or days/year (blank for annual)<input name="periods" type="number" step="any"></label>
+    {{ field("line_utilization", "Product utilization (%)", 100, "number") }}
+    {{ field("saleable_pct", "Saleable fraction (%)", 100, "number") }}
+    {{ field("price", "Selling price per unit", 0, "number") }}
+    {{ select("currency", "Currency", ("INR", "USD", "EUR", "GBP", "JPY"), data.basis.currency) }}
+    {{ select("price_basis", "Price basis", ("real", "nominal, flat")) }}
+    {{ field("source", "Revenue evidence reference", "") }}
+    <label>CO₂ recovery (%)<input name="recovery_pct" type="number" step="any"></label>
+    <label>CO₂ recovery and sale evidence<input name="recovery_source"></label>
+    <button class="btn-pdf">Save product</button>
+  </form>
+</details>
+{% if data.products %}
+<details class="panel">
+  <summary>Switch revenue model</summary>
+  <p>Saved products: {{ data.products | map(attribute="name") | join(", ") }}. Activating the ledger replaces the single-price revenue in the new revision.</p>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "revenue_mode") }}
+    <label>Revenue model
+      <select name="mode"><option value="legacy">Single product / equivalent price</option><option value="products" {% if data.revenue_mode == "products" %}selected{% endif %}>Separate product lines</option></select>
+    </label>
+    <button class="btn-pdf">Save revenue model</button>
+  </form>
+</details>
+{% endif %}

@@ -2,6 +2,8 @@
 
 PROD-006 · Proposed process and costing integration · 2026-12-02
 
+Sprint 3 implemented the optional plant product ledger and product-specific and total sensitivities. The [implementation handover](../11-management/SPRINT_3_HANDOVER.md) records the verified legacy reconciliation. The linked physical process, schedules and material/energy contracts below remain the next integration step.
+
 ## Existing workbook baseline
 
 Both synthetic projects use 100,000 L/day, 330 days/year, 7,920 nameplate operating hours and 90% utilization, yielding 29.7 million L/year in finance. The workbook defines 250 t/day maize at 15% moisture, 153 t/day dry starch, 78.9 t/day neat-ethanol mass equivalent, 82 t/day as-sold DDGS at assumed 10% moisture, about 75.47 t/day CO₂ and 400 t/day fresh process water. Its 413.63 t/day residual groups water, evaporation, effluent and solids into one outlet. This closes total mass arithmetically without supporting unit sizing or an environmental discharge claim. Electricity, steam, burner fuel and cooling-water service are workbook assumptions. Preserve the India and USA cases, their different currency years and all historical financial results as regression fixtures. [Dataset validation runbook](../08-quality/DATASET_VALIDATION.md)

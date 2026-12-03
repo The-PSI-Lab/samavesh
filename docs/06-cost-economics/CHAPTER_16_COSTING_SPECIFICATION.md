@@ -2,6 +2,8 @@
 
 COST-003 · Proposed, disabled by default · 2026-12-02
 
+Sprint 3 supports documented vendor, historical, manually supplied and capacity-scaled historical prices with saved capital estimate snapshots. The [implementation handover](../11-management/SPRINT_3_HANDOVER.md) records the active registry boundary. The correlation catalogue is a reference for reviewed future activation.
+
 ## Source and eligibility
 
 The supplied Seider fourth edition is the only confirmed cost reference. The catalogue below distinguishes a located candidate method from a verified deployment correlation. **Zero correlations are approved for activation.** Commercial implementation, derived outputs and redistribution rights are unconfirmed. Formula text and coefficients remain in approved source storage. Use documented vendor prices or an explicitly sourced manual estimate in the interim.

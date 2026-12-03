@@ -1,0 +1,21 @@
+
+<section aria-label="Product revenue">
+  <h2>Product revenue</h2>
+  <p>Each line applies its own schedule and utilization. The former single-price input is retained in the revision for reference.</p>
+  <div class="project-table"><table><thead><tr><th>Product</th><th>Scheduled basis</th><th>Sold per year</th><th>Price</th><th>Revenue per year</th><th>Evidence</th></tr></thead>
+  <tbody>{% for line in result.products %}
+    <tr><th scope="row">{{ line.name }}</th><td>{{ line.capacity }} {{ line.unit }} · {{ line.operating_basis }} × {{ line.periods }} · {{ "{:.2%}".format(line.utilization) }} utilized · {{ "{:.2%}".format(line.saleable) }} saleable</td>
+    <td>{{ "{:,.2f}".format(line.sold) }} {{ line.unit }}</td><td>{{ money(line.price, 6) }} / {{ line.unit }}</td>
+    <td>{{ money(line.annual_revenue) }}</td><td>{{ line.source }}{% if line.recovery_source %} · {{ "{:.2%}".format(line.recovery) }} recovered · {{ line.recovery_source }}{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div>
+  <p><strong>Total annual product revenue</strong> {{ money(result.total_revenue) }}</p>
+  {% if result.finance.product_sensitivity %}
+  <p>Product price sensitivity holds the other product prices and sales quantities constant.</p>
+  {% for product in result.finance.product_sensitivity %}
+    <details><summary>{{ product.name }} price sensitivity</summary>
+      <div class="project-table"><table><thead><tr><th>Price change</th><th>NPV</th></tr></thead>
+        <tbody>{% for point in product["values"] %}<tr><th scope="row">{{ point.change }}%</th><td>{{ money(point.npv) }}</td></tr>{% endfor %}</tbody></table></div>
+    </details>
+  {% endfor %}
+  {% endif %}
+</section>

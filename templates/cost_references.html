@@ -1,0 +1,71 @@
+
+{% extends "_project_shell.html" %}
+{% from "_project_fields.html" import field, select %}
+{% block title %}Equipment cost references{% endblock %}
+{% block content %}
+<h1>Equipment cost references</h1>
+<p>Use documented supplier quotations, historical prices, or an explicitly identified user estimate. The register starts empty.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if estimates %}
+<details class="panel"><summary>Saved capital estimates</summary>
+<ul>{% for key, equipment, method in estimates %}<li><a href="{{ url_for('projects.cost_estimate', estimate_id=key) }}#capital-estimate">{{ equipment }} · {{ method }} · {{ key[:8] }}</a></li>{% endfor %}</ul>
+</details>
+{% endif %}
+<section class="panel">
+  <h2>Save a local reference</h2>
+  <form method="post" class="project-form">
+    <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="action" value="save">
+    {{ select("method", "Evidence method", ("vendor quotation", "historical reference", "user supplied")) }}
+    {{ select("equipment", "Equipment type", equipment_types) }}
+    {% for key, label in (("manufacturer","Manufacturer"),("model","Model"),("supplier","Supplier"),("country","Country"),("material","Material"),("conditions","Design conditions"),("accessories","Included accessories"),("delivery","Delivery inclusions"),("taxes","Tax and duty inclusions"),("source","Quote or records reference"),("notes","Notes")) %}
+    <label>{{ label }}<input name="{{ key }}"></label>
+    {% endfor %}
+    {{ field("source_date", "Source date", "", "date") }}
+    {{ select("currency", "Reference currency", currencies) }}
+    {{ field("price", "Reference price", "", "number") }}
+    {{ field("capacity", "Reference duty point / capacity", "", "number") }}
+    {{ field("capacity_unit", "Capacity units and design basis", "") }}
+    {{ select("scope", "Included installation and supply scope", scopes) }}
+    {{ select("quality", "Evidence classification", quality) }}
+    {{ select("rights", "Usage rights", rights) }}
+    <button class="btn-pdf">Save reference</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Calculate capital from a saved reference</h2>
+  {% if records %}
+  <form method="post" class="project-form">
+    <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="action" value="estimate">
+    <label>Saved reference<select name="record_id">
+    {% for id, record in records %}<option value="{{ id }}">{{ record.equipment }} · {{ record.source }} · {{ record.source_date }} · {{ record.currency }} {{ record.price }} · {{ record.scope }}</option>{% endfor %}
+    </select></label>
+    {{ select("estimate_method", "Estimate method", methods) }}
+    {{ select("target_currency", "Target currency", currencies) }}
+    {{ field("target_year", "Target currency year", "", "number") }}
+    {{ select("boundary", "Capital boundary", ("ISBL", "OSBL")) }}
+    {% for key, label, kind in adjustments %}
+    <label>{{ label }}<input name="{{ key }}" type="{{ kind }}" {% if kind == "number" %}step="any"{% endif %}></label>
+    {% endfor %}
+    <button class="btn-pdf">Calculate capital</button>
+  </form>
+  {% else %}<p>Save a documented reference to calculate capital.</p>{% endif %}
+</section>
+{% if result %}
+{% set symbol = "₹" if result.currency == "INR" else "$" if result.currency == "USD" else result.currency ~ " " %}
+{% from "_report_values.html" import money with context %}
+<section class="panel" id="capital-estimate">
+  <h2>Capital build-up</h2>
+  <p>Saved estimate {{ estimate_id[:8] }}</p>
+  <p>{{ result.version }} · {{ result.method }} · {{ result.currency }} {{ result.year }} · {{ result.boundary }}</p>
+  <p>{{ result.limitation }}</p>
+  <p>Reference evidence: {{ selected.quality }} · {{ selected.rights }} · {{ selected.verification }} · {{ selected.source_date }}. {{ selected.limitations }}</p>
+  <div class="project-table"><table><thead><tr><th>Step</th><th>Amount</th><th>Basis</th></tr></thead><tbody>
+  {% for entry in result.entries %}<tr><th scope="row">{{ entry.label }}</th><td>{{ entry.currency }} {{ "{:,.2f}".format(entry.amount) if entry.amount is not none else "" }}</td><td>{{ entry.source }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <dl>{% if result.delivered is not none %}<dt>Delivered equipment cost</dt><dd>{{ money(result.delivered) }}</dd>{% endif %}<dt>{{ result.boundary }} direct capital</dt><dd>{{ money(result.direct) }}</dd>
+  <dt>Indirect capital</dt><dd>{{ money(result.indirect) }}</dd><dt>Contingency</dt><dd>{{ money(result.contingency) }}</dd>
+  <dt>Fixed capital</dt><dd>{{ money(result.fixed) }}</dd><dt>Working capital</dt><dd>{{ money(result.working) }}</dd>
+  <dt>Total capital investment</dt><dd>{{ money(result.total) }}</dd></dl>
+</section>
+{% endif %}
+{% endblock %}

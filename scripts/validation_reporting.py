@@ -120,6 +120,11 @@ def generate(output, baseline, pytest_summary):
                 *[[f"{suite} · {country} · {label}", count] for (suite, country, label), count in sorted(grouped.items())],
                 *[[item["name"], item["sha256"]] for item in data["inventory"]]]
     defects = defects_for(rows)
+    for check in data["checks"]:
+        if check["status"] == "fail":
+            defects.append([check["id"], "P1", "Supplementary validation", check["case"], check["case"],
+                            "See pytest log", check["id"], flat(check["expected"]), flat(check["actual"]),
+                            "Review failed deterministic case.", "Reproduce the independent verification case."])
     defect_header = ["Defect ID", "Priority", "Category", "Description", "Affected equipment", "Affected source",
                      "Reproduction", "Expected", "Actual", "Impact", "Proposed correction"]
     case_header = ["Test ID", "Equipment or plant", "Country", "Suite", "Status", "Workbook",
@@ -129,7 +134,7 @@ def generate(output, baseline, pytest_summary):
               " | ".join(r["screens"]), " | ".join(r["notes"])] for r in rows]
     influence_cols = ("equipment", "field", "label", "expected_role", "evidence", "reference",
                       "before", "after", "observed", "changed", "classification", "interpretation")
-    invalid_cols = ("id", "case", "inputs", "expected", "actual", "status", "evidence")
+    invalid_cols = ("id", "case", "inputs", "expected", "actual", "status", "evidence", "screenshots")
     detail = detail_rows(rows)
     sheets = {
         "Executive summary": [["Measure", "Result"]] + headline,
@@ -154,7 +159,7 @@ def generate(output, baseline, pytest_summary):
         + list(input_rows(rows)),
     }
     (output / "report-tables.json").write_text(json.dumps(sheets, ensure_ascii=False), encoding="utf-8")
-    dashboard(output, headline, case_header, cases, defect_header, defects, rows)
+    dashboard(output, headline, case_header, cases, defect_header, defects, rows, data["checks"])
     lines = ["# SAMAVESH validation", "", f"Application baseline {baseline}.", "", f"Pytest: {pytest_summary}", "",
              f"- Dataset workflows: {len(rows)} total, {status['pass']} passed, {status['fail']} failed, {status['blocked']} blocked.",
              f"- Numerical comparisons: {counts['pass']} passed, {counts['fail']} failed, {counts['blocked']} blocked.",
@@ -169,7 +174,7 @@ def generate(output, baseline, pytest_summary):
     export_workbook(output)
 
 
-def dashboard(output, headline, case_header, cases, defect_header, defects, rows):
+def dashboard(output, headline, case_header, cases, defect_header, defects, rows, checks):
     def table(headers, lines):
         head = "".join(f"<th>{escape(str(cell))}</th>" for cell in headers)
         body = "".join("<tr>" + "".join(f"<td>{escape(str(cell)) if cell is not None else '—'}</td>"
@@ -178,6 +183,8 @@ def dashboard(output, headline, case_header, cases, defect_header, defects, rows
 
     links = "".join(f'<li><a href="{escape(path, quote=True)}">{escape(path)}</a></li>'
                     for row in rows for path in row["screens"])
+    links += "".join(f'<li><a href="{escape(path, quote=True)}">{escape(path)}</a></li>'
+                     for check in checks for path in check.get("screenshots", []))
     content = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>SAMAVESH validation</title>
 <style>body{{font:15px/1.5 system-ui;margin:2rem auto;max-width:1150px;padding:0 1rem;color:#172638}}

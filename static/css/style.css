@@ -1083,3 +1083,10 @@ main.project-layout { padding-top: 86px; }
 }
 
 .equipment-input-scope { margin: 0.75rem 0; line-height: 1.5; }
+
+.container.sizing-layout { padding-top: 72px; padding-bottom: 32px; }
+.sizing-layout .panel { min-width: 0; margin-block: 1rem; }
+.sizing-layout .field { min-width: 0; }
+.sizing-layout .field input, .sizing-layout .field select { width: 100%; }
+.sizing-layout dd { margin-bottom: .5rem; }
+.sizing-layout ul { list-style: disc; padding-inline-start: 1.25rem; }

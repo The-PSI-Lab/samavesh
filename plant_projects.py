@@ -1,5 +1,6 @@
 """Opt-in local project workspace backed by immutable SQLite revisions."""
 
+from hashlib import sha256
 import hmac
 import json
 import secrets
@@ -12,7 +13,7 @@ from uuid import uuid4
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
-from tea_engine import plant
+from tea_engine import cost_methods, plant
 
 
 projects = Blueprint("projects", __name__, url_prefix="/projects")
@@ -126,6 +127,92 @@ def _render(project, revision, data, *, historical=False, report=False):
     )
 
 
+COST_ADJUSTMENTS = (
+    ("target_capacity", "Target capacity (scale methods)", "number"),
+    ("target_capacity_unit", "Target capacity units and basis", "text"),
+    ("range_min", "Documented minimum capacity", "number"),
+    ("range_max", "Documented maximum capacity", "number"),
+    ("exponent", "Documented scale exponent", "number"),
+    ("scaling_source", "Scale exponent and domain source", "text"),
+    ("base_index", "Source-year index", "number"), ("target_index", "Target-year index", "number"),
+    ("index_source", "Same-series index reference", "text"),
+    ("fx", "Target currency per source currency", "number"), ("fx_source", "FX date and source", "text"),
+    *(field for key, label in (
+        ("material_premium", "Material correction amount"), ("pressure_premium", "Pressure correction amount"),
+        ("freight", "Delivery cost addition"), ("duties", "Nonrecoverable taxes and duties"),
+        ("installation", "Explicit installation cost"),
+        ("bare_module", "Approved total bare-module cost"), ("indirect", "Separate indirect capital"),
+        ("contingency", "Contingency (%)"), ("working", "Working capital"),
+    ) for field in ((key, label, "number"), (key + "_source", label + " basis", "text"))),
+    ("indirect_exclusion", "Explain exclusion from installed package scope", "text"),
+)
+
+
+def cost_tables(connection):
+    connection.execute("CREATE TABLE IF NOT EXISTS cost_references (id TEXT PRIMARY KEY, record TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS cost_estimates (id TEXT PRIMARY KEY, snapshot TEXT NOT NULL)")
+
+
+def render_cost_references(connection, *, error=None, snapshot=None, estimate_id=None):
+    records = [(key, json.loads(value)) for key, value in connection.execute(
+        "SELECT id, record FROM cost_references ORDER BY rowid DESC")]
+    estimates = connection.execute("SELECT id, snapshot FROM cost_estimates ORDER BY rowid DESC").fetchall()
+    summaries = [(key, item["reference"]["equipment"], item["result"]["method"])
+                 for key, item in ((key, json.loads(value)) for key, value in estimates)]
+    return render_template(
+        "cost_references.html", records=records, estimates=summaries,
+        result=snapshot["result"] if snapshot else None, selected=snapshot["reference"] if snapshot else None,
+        estimate_id=estimate_id, error=error, token=token(), equipment_types=plant.EQUIPMENT_TYPES,
+        currencies=cost_methods.CURRENCIES, scopes=cost_methods.SCOPES,
+        quality=cost_methods.QUALITY, rights=cost_methods.RIGHTS,
+        methods=tuple(cost_methods.METHODS), adjustments=COST_ADJUSTMENTS,
+    ), 422 if error else 200
+
+
+@projects.route("/cost-references", methods=("GET", "POST"))
+def cost_references():
+    with database() as connection:
+        cost_tables(connection)
+        if request.method == "GET":
+            return render_cost_references(connection)
+        form = request.form
+        try:
+            if form.get("action") == "save":
+                selected = cost_methods.reference(form)
+                if selected["equipment"] not in plant.EQUIPMENT_TYPES:
+                    raise ValueError("Select a supported equipment type.")
+                connection.execute("INSERT INTO cost_references VALUES (?, ?)",
+                                   (uuid4().hex, json.dumps(selected, allow_nan=False)))
+                return redirect(url_for("projects.cost_references"), code=303)
+            if form.get("action") != "estimate":
+                abort(400)
+            source_id = form.get("record_id")
+            found = connection.execute("SELECT record FROM cost_references WHERE id=?", (source_id,)).fetchone()
+            if found is None:
+                abort(404)
+            selected = json.loads(found[0])
+            result = cost_methods.build_up(selected, form)
+            keys = ("estimate_method", "target_currency", "target_year", "boundary", *(key for key, *_ in COST_ADJUSTMENTS))
+            snapshot = dict(reference_id=source_id, reference=selected, result=result,
+                            supplied={key: form[key] for key in keys if form.get(key) not in ("", None)})
+            serialized = json.dumps(snapshot, allow_nan=False, sort_keys=True)
+            estimate_id = sha256(serialized.encode()).hexdigest()
+            connection.execute("INSERT OR IGNORE INTO cost_estimates VALUES (?, ?)", (estimate_id, serialized))
+            return redirect(url_for("projects.cost_estimate", estimate_id=estimate_id), code=303)
+        except (ValueError, ArithmeticError) as exc:
+            return render_cost_references(connection, error=str(exc))
+
+
+@projects.get("/cost-references/<estimate_id>")
+def cost_estimate(estimate_id):
+    with database() as connection:
+        cost_tables(connection)
+        found = connection.execute("SELECT snapshot FROM cost_estimates WHERE id=?", (estimate_id,)).fetchone()
+        if found is None:
+            abort(404)
+        return render_cost_references(connection, snapshot=json.loads(found[0]), estimate_id=estimate_id)
+
+
 @projects.get("/<project>")
 def detail(project):
     with database() as connection:
@@ -149,7 +236,8 @@ def report(project, revision):
 
 _LINES = {"equipment": ("tag", plant.equipment_entry),
           "capital": ("line_id", plant.capital_entry),
-          "operating": ("line_id", plant.operating_entry)}
+          "operating": ("line_id", plant.operating_entry),
+          "products": ("line_id", plant.revenue_entry)}
 
 
 @projects.post("/<project>")
@@ -166,6 +254,13 @@ def revise(project):
                 data["basis"] = plant.design_basis(form)
             elif group == "finance":
                 data["finance"] = plant.assumptions(form)
+            elif group == "revenue_mode":
+                mode = form.get("mode")
+                if mode not in ("legacy", "products"):
+                    abort(400)
+                if mode == "products" and not data.get("products"):
+                    raise ValueError("Add at least one product before selecting the product ledger.")
+                data["revenue_mode"] = mode
             elif group in _LINES:
                 key, parser = _LINES[group]
                 if form.get("action") == "remove":
@@ -173,12 +268,13 @@ def revise(project):
                 else:
                     entry = parser(form)
                     selected = entry[key].casefold()
-                data[group] = [line for line in data[group] if line[key].casefold() != selected]
+                data[group] = [line for line in data.get(group, []) if line[key].casefold() != selected]
                 if form.get("action") != "remove":
                     data[group].append(entry)
             else:
                 abort(400)
-            data["method_version"] = plant.METHOD_VERSION
+            data["method_version"] = (plant.PRODUCT_METHOD_VERSION if data.get("revenue_mode") == "products"
+                                      else plant.METHOD_VERSION)
             data["calculated"] = plant.estimate(data)
             connection.execute("INSERT INTO revisions(project, revision, snapshot) VALUES (?,?,?)",
                                (project, revision + 1, json.dumps(data, allow_nan=False)))

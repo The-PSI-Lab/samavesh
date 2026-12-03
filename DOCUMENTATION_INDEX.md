@@ -37,5 +37,6 @@ Document GOV-002 · v0.2 · 2026-11-29 · Second-stage review
 | Model requirements, limits and validation for all 18 equipment modules | [Equipment model specification](docs/05-engineering/EQUIPMENT_MODEL_SPECIFICATION.md) |
 | Chapter 16 normalization, correlation eligibility and estimate ledger | [Chapter 16 costing specification](docs/06-cost-economics/CHAPTER_16_COSTING_SPECIFICATION.md) |
 | 100 KLPD streams, utilities and separate ethanol/DDGS revenue | [Integrated ethanol specification](docs/06-cost-economics/ETHANOL_PLANT_INTEGRATION.md) |
+| Sprint 3 sizing, registry, product revenue results and Sprint 4 | [Engineering foundation handover](docs/11-management/SPRINT_3_HANDOVER.md) |
 
 Related topics are consolidated by domain. Cost and formula evidence appears once and is referenced by product and quality documents. Design guidance lives with the live audit and report specification. Begin with [PLANS](PLANS.md) for current status.

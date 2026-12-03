@@ -2,6 +2,10 @@
 
 Application baseline `d545312762d3c4cf0f0121328448d9e11caaeff3` · Local Windows and Chromium · 2026-12-01
 
+## Sprint 3 update
+
+The same full validation command executes independent sizing, costing and product revenue checks alongside the unchanged screening fixtures. See the [Sprint 3 handover](../11-management/SPRINT_3_HANDOVER.md) for the evidence folder, test boundaries, and simulated approval/PDF exercise.
+
 ## Sprint 2 update
 
 The same command exercises both India and USA equipment cases at 320, 390, 768, 1024 and 1440 px and checks an offline Plotly fallback. The report includes an equipment viewport sheet and field-role interpretations. The original results below describe the December 1 baseline. [Sprint 2 validation handover](../11-management/SPRINT_2_HANDOVER.md)

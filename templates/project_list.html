@@ -2,6 +2,7 @@
 {% from "_project_fields.html" import basis_fields %}
 {% block title %}Plant projects{% endblock %}
 {% block content %}
+<p><a href="{{ url_for('projects.cost_references') }}">Equipment cost and quotation register</a></p>
 <h1>Plant projects</h1>
 <form action="{{ url_for('projects.demo_project') }}" method="post">
   <input type="hidden" name="token" value="{{ token }}">

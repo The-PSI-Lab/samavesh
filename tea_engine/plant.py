@@ -6,6 +6,7 @@ from .economics import cashflow_payback, compute_economics, npv_at_rate
 
 
 METHOD_VERSION = "plant-screening-1"
+PRODUCT_METHOD_VERSION = "plant-product-revenue-1"
 CAPITAL_CATEGORIES = (
     "Installation", "Piping", "Instrumentation and control", "Electrical",
     "Civil and structural", "Buildings", "Utilities and offsites",
@@ -115,6 +116,58 @@ def operating_entry(data):
     }
 
 
+def revenue_entry(data):
+    unit_basis = _choice(data, "operating_basis", ("annual", "hourly", "daily"))
+    kind = _choice(data, "product_kind", ("product", "by-product", "CO2"))
+    name = _text(data, "name")
+    normalized = name.casefold().replace("₂", "2").replace(" ", "")
+    if kind != "CO2" and normalized in ("co2", "carbondioxide"):
+        raise ValueError("Select the CO2 type and enter a documented recovery and sale basis.")
+    price = _number(data, "price")
+    recovery = 1.0
+    recovery_source = ""
+    if kind == "CO2" and price:
+        recovery = _number(data, "recovery_pct", minimum=0.000001, maximum=100) / 100
+        recovery_source = _text(data, "recovery_source")
+    if unit_basis == "annual":
+        periods = 1.0
+        if data.get("periods") not in (None, "") and _number(data, "periods") != 1:
+            raise ValueError("Annual capacities use one annual period.")
+    else:
+        limit = 8784 if unit_basis == "hourly" else 366
+        periods = _number(data, "periods", minimum=0.000001, maximum=limit)
+    return dict(line_id=_text(data, "line_id"), name=name, kind=kind, unit=_text(data, "unit"),
+                operating_basis=unit_basis, periods=periods, capacity=_number(data, "capacity"),
+                utilization=_number(data, "line_utilization", maximum=100) / 100,
+                saleable=_number(data, "saleable_pct", maximum=100) / 100,
+                recovery=recovery, recovery_source=recovery_source, price=price,
+                source=_text(data, "source"),
+                currency=_choice(data, "currency", ("INR", "USD", "EUR", "GBP", "JPY")),
+                price_basis=_choice(data, "price_basis", ("real", "nominal, flat")))
+
+
+def project_revenue(project):
+    rows = project.get("products", [])
+    if project.get("revenue_mode") != "products":
+        return None
+    if not rows:
+        raise ValueError("Switch to single-product mode before removing the final revenue line.")
+    line_ids = set()
+    results = []
+    for row in rows:
+        identity = row["line_id"].casefold()
+        if identity in line_ids:
+            raise ValueError("Product IDs must be unique.")
+        line_ids.add(identity)
+        if row["currency"] != project["basis"]["currency"]:
+            raise ValueError(f'{row["name"]}: normalize the product price to project currency first.')
+        if project.get("finance") and row["price_basis"] != project["finance"]["price_basis"]:
+            raise ValueError(f'{row["name"]}: use the project finance price basis.')
+        sold = row["capacity"] * row["periods"] * row["utilization"] * row["recovery"] * row["saleable"]
+        results.append(dict(row, sold=sold, annual_revenue=sold * row["price"]))
+    return results
+
+
 def assumptions(data):
     fields = ("product_price", "baseline_revenue", "working_capital", "residual", "depreciable_capital")
     return {
@@ -140,6 +193,7 @@ def _equipment_value(item, basis):
 
 def estimate(project):
     basis, fiscal = project["basis"], project.get("finance")
+    products = project_revenue(project)
     items = {item["tag"].casefold(): item for item in project["equipment"]}
     if len(items) != len(project["equipment"]):
         raise ValueError("Equipment tags must be unique.")
@@ -202,7 +256,10 @@ def estimate(project):
         if not brownfield and fiscal["baseline_revenue"]:
             raise ValueError("Baseline revenue requires brownfield mode.")
         if equipment and operating and (not brownfield or baseline_opex is not None):
-            result["finance"] = _financial(fiscal, fci, production, operating, baseline_opex)
+            result["finance"] = _financial(fiscal, fci, production, operating, baseline_opex, products)
+    if products is not None:
+        result["products"] = products
+        result["total_revenue"] = fsum(line["annual_revenue"] for line in products)
     _check_result(result)
     return result
 
@@ -218,7 +275,7 @@ def _check_result(value):
         raise ValueError("The project result exceeded the supported range.")
 
 
-def _financial(fiscal, fci, production, operating, baseline_opex):
+def _financial(fiscal, fci, production, operating, baseline_opex, products=None):
     years, discount = fiscal["years"], fiscal["discount"]
     draws = max(1, fiscal["construction"])
     working = fiscal["working_capital"]
@@ -227,8 +284,7 @@ def _financial(fiscal, fci, production, operating, baseline_opex):
     expense = fsum(line["extended"] for line in operating)
     baseline_margin = fiscal["baseline_revenue"] - (baseline_opex or 0)
 
-    def schedule(price):
-        revenue = price * production
+    def schedule(revenue):
         margin = revenue - expense - baseline_margin
         tax = max(0, margin - depreciation) * fiscal["tax"]
         annual = margin - tax
@@ -247,27 +303,28 @@ def _financial(fiscal, fci, production, operating, baseline_opex):
                                -row["tax"], -row["baseline_margin"], row["residual"]))
         return rows, annual
 
-    def price_npv(price):
-        rows, _ = schedule(price)
+    def revenue_npv(revenue):
+        rows, _ = schedule(revenue)
         return npv_at_rate(discount, [row["cash"] for row in rows])
 
     price = fiscal["product_price"]
-    rows, annual = schedule(price)
+    revenue = price * production if products is None else fsum(line["annual_revenue"] for line in products)
+    rows, annual = schedule(revenue)
     flows = [row["cash"] for row in rows]
     economics = compute_economics(flows, invested, annual, discount)
     fixed = fsum(line["extended"] for line in operating if line["behavior"] == "fixed")
     variable = expense - fixed
-    contribution = price - variable / production if production else None
+    contribution = price - variable / production if production and products is None else None
     break_even = (max(0, fixed) / contribution if baseline_opex is None and
                   contribution is not None and contribution > 0 else None)
     minimum_price = None
-    if production:
-        if price_npv(0) >= 0:
+    if production and products is None:
+        if revenue_npv(0) >= 0:
             minimum_price = 0.0
         else:
             lower, upper = 0.0, max(1.0, price)
             for _ in range(160):
-                if price_npv(upper) >= 0:
+                if revenue_npv(upper * production) >= 0:
                     break
                 upper *= 2
             else:
@@ -275,14 +332,22 @@ def _financial(fiscal, fci, production, operating, baseline_opex):
             if upper is not None:
                 for _ in range(80):
                     middle = lower + (upper - lower) / 2
-                    if price_npv(middle) < 0:
+                    if revenue_npv(middle * production) < 0:
                         lower = middle
                     else:
                         upper = middle
                 minimum_price = upper
-    return dict(rows=rows, annual=annual, npv=economics.npv, irr=economics.irr,
+    result = dict(rows=rows, annual=annual, npv=economics.npv, irr=economics.irr,
                 payback=cashflow_payback(flows, 0), discounted_payback=economics.discounted_payback_years,
                 roi=fsum(flows) / invested if invested else None, break_even=break_even,
                 minimum_price=minimum_price,
-                sensitivity=[dict(change=change, npv=price_npv(price * (1 + change / 100)))
-                             for change in (-20, -10, 0, 10, 20)])
+                sensitivity=[dict(change=change, npv=revenue_npv(
+                    (price * (1 + change / 100)) * production if products is None else revenue * (1 + change / 100)
+                )) for change in (-20, -10, 0, 10, 20)])
+    if products is not None:
+        result["product_sensitivity"] = [
+            dict(name=line["name"], line_id=line["line_id"],
+                 values=[dict(change=change, npv=revenue_npv(revenue + line["annual_revenue"] * change / 100))
+                         for change in (-20, -10, 0, 10, 20)]) for line in products
+        ]
+    return result

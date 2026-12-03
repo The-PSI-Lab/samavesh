@@ -14,6 +14,7 @@
 
   <main class="container">
     <form action="{{ url_for('calculate') }}" method="POST" class="analysis-form">
+      <p class="equipment-input-scope">Supplied equipment screening · <a href="{{ url_for('sizing.calculate', model='heat_exchanger') }}">Open engineering sizing</a></p>
       <input type="hidden" name="equipment" value="heat_exchanger">
 
       <div class="panel">
