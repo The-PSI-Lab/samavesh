@@ -9,7 +9,7 @@
   <button type="submit" class="btn-pdf">Open a synthetic demo project</button>
 </form>
 {% if projects %}
-<ul>{% for key, basis in projects %}<li><a href="{{ url_for('projects.detail', project=key) }}">{{ basis.name }}</a> · {{ basis.location }} · {{ basis.currency }} {{ basis.year }}</li>{% endfor %}</ul>
+<ul>{% for key, basis, archived in projects %}<li><a href="{{ url_for('projects.detail', project=key) }}">{{ basis.name }}</a>{% if archived %} · Archived{% endif %} · {{ basis.location }} · {{ basis.currency }} {{ basis.year }}</li>{% endfor %}</ul>
 {% endif %}
 <section class="panel">
   <h2>Create a project</h2>

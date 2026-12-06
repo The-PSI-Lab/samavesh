@@ -10,6 +10,14 @@
 {% include "_plant_summary.html" %}
 
 {% if not historical %}
+<details class="panel"><summary>Manage project{% if archived %} · Archived{% endif %}</summary>
+<p>Project ID <code>{{ project }}</code></p>
+<form method="post">{{ revision_fields(token, revision, "duplicate") }}{{ field("name","New project name") }}<button>Duplicate project</button></form>
+<form method="post">{{ revision_fields(token, revision, "restore" if archived else "archive") }}<button>{{ "Restore" if archived else "Archive" }} project</button></form>
+<form method="post">{{ revision_fields(token, revision, "delete") }}{{ field("confirm","Enter project ID to permanently delete all revisions") }}<button>Delete project</button></form>
+</details>
+{% endif %}
+{% if not historical and not archived %}
 <details class="panel">
   <summary>Revise design basis</summary>
   <form method="post" class="project-form">

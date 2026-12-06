@@ -14,6 +14,7 @@ from uuid import uuid4
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
 from tea_engine import cost_methods, plant
+from tea_engine.project_store import migrate
 
 
 projects = Blueprint("projects", __name__, url_prefix="/projects")
@@ -50,11 +51,7 @@ def database():
     location = Path(current_app.config.get("PROJECT_DB") or Path(current_app.instance_path) / "projects.sqlite3")
     location.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(location)) as connection, connection:
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS revisions ("
-            "project TEXT, revision INTEGER, snapshot TEXT NOT NULL, "
-            "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(project, revision))"
-        )
+        migrate(connection)
         yield connection
 
 
@@ -77,11 +74,11 @@ def snapshot(connection, project, revision=None):
 def list_projects():
     with database() as connection:
         rows = connection.execute(
-            "SELECT r.project, r.snapshot FROM revisions r JOIN "
+            "SELECT r.project, r.snapshot, registry.archived FROM revisions r JOIN project_registry registry ON registry.id=r.project JOIN "
             "(SELECT project, MAX(revision) AS latest FROM revisions GROUP BY project) x "
             "ON r.project=x.project AND r.revision=x.latest ORDER BY r.created_at DESC"
         ).fetchall()
-    return render_template("project_list.html", projects=[(key, json.loads(value)["basis"]) for key, value in rows],
+    return render_template("project_list.html", projects=[(key, json.loads(value)["basis"], archived) for key, value, archived in rows],
                            token=token())
 
 
@@ -112,7 +109,7 @@ def _insert_project(data):
     return redirect(url_for("projects.detail", project=key), code=303)
 
 
-def _render(project, revision, data, *, historical=False, report=False):
+def _render(project, revision, data, *, historical=False, report=False, archived=False):
     result = data["calculated"]
     if report:
         html = render_template("plant_report.html", project=project, data=data, result=result,
@@ -122,7 +119,7 @@ def _render(project, revision, data, *, historical=False, report=False):
     return render_template(
         "project_detail.html", project=project, revision=revision, data=data, result=result,
         equipment_types=plant.EQUIPMENT_TYPES, capital_categories=plant.CAPITAL_CATEGORIES,
-        operating_categories=plant.OPERATING_CATEGORIES, token=token(), historical=historical,
+        operating_categories=plant.OPERATING_CATEGORIES, token=token(), archived=archived, historical=historical,
         symbol=data["basis"]["currency"] + " ",
     )
 
@@ -217,7 +214,8 @@ def cost_estimate(estimate_id):
 def detail(project):
     with database() as connection:
         revision, data = snapshot(connection, project)
-    return _render(project, revision, data)
+        archived = connection.execute("SELECT archived FROM project_registry WHERE id=?", (project,)).fetchone()[0]
+    return _render(project, revision, data, archived=bool(archived))
 
 
 @projects.get("/<project>/revisions/<int:revision>")
@@ -249,7 +247,28 @@ def revise(project):
             revision, data = snapshot(connection, project)
             if str(revision) != form.get("revision"):
                 abort(409, "Open the latest project revision before making another edit.")
+            archived = connection.execute("SELECT archived FROM project_registry WHERE id=?", (project,)).fetchone()[0]
             group = form.get("group")
+            if group == "duplicate":
+                data["basis"]["name"] = plant._text(form, "name")
+                data.pop("archived", None)
+                key = uuid4().hex
+                connection.execute("INSERT INTO revisions(project,revision,snapshot) VALUES(?,1,?)",
+                                   (key, json.dumps(data, allow_nan=False)))
+                return redirect(url_for("projects.detail", project=key), code=303)
+            if group == "delete":
+                if form.get("confirm") != project:
+                    abort(422, "Enter the project ID to confirm permanent deletion.")
+                connection.execute("DELETE FROM project_registry WHERE id=?", (project,))
+                return redirect(url_for("projects.list_projects"), code=303)
+            if group in ("archive", "restore"):
+                connection.execute("UPDATE project_registry SET archived=? WHERE id=?", (group == "archive", project))
+                data["archived"] = group == "archive"
+                connection.execute("INSERT INTO revisions(project,revision,snapshot) VALUES(?,?,?)",
+                                   (project, revision + 1, json.dumps(data, allow_nan=False)))
+                return redirect(url_for("projects.detail", project=project), code=303)
+            if archived:
+                abort(409, "Restore this archived project before editing.")
             if group == "basis":
                 data["basis"] = plant.design_basis(form)
             elif group == "finance":
