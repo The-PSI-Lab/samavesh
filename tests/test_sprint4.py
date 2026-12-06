@@ -80,3 +80,29 @@ def test_retired_web_routes(workspace):
     assert client.get("/analysis/pump").status_code == 404
     assert client.post("/calculate-pump").status_code == 404
     assert client.get("/engineering/pump").status_code == 404
+
+def test_model_scope_switching_and_immutable_revision(workspace):
+    from plant_projects import database
+    from tea_engine.correlations import install
+    client, token = workspace
+    pilot = json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]
+    route = client.post("/projects/", data=dict(pilot["basis"], token=token)).location
+    project = route.split("/")[-1]
+    source = dict(library="synthetic",version="1",family="Pump",subtype="test",material="steel",
+                  driver="flow",unit="m3/h",currency="INR",year=2026,minimum=2,maximum=10,
+                  a=100,b=20,form="linear",source="synthetic arithmetic",reviewer="test operator",
+                  limitations="test only",rights="local evaluation")
+    with app.app_context(), database() as db:
+        install(db,project,source)
+        with pytest.raises(sqlite3.IntegrityError):
+            install(db,project,source)
+    form = dict(pilot["equipment"][0], subtype="test",material="steel", mode="correlation",
+                correlation_id=1,driver_unit="m3/h",driver_value=4,group="equipment",token=token,revision=1)
+    assert client.post(route,data=dict(form, driver_value=11)).status_code == 422
+    other = client.post("/projects/demo", data={"token":token}).location
+    assert client.post(other, data=form).status_code == 422
+    assert client.post(route,data=form).status_code == 303
+    assert b"360.00" in client.get(route).data
+    assert client.post(route,data=dict(form, revision=2, mode="user supplied",unit_cost=120)).status_code == 303
+    assert b"240.00" in client.get(route).data
+    assert b"360.00" in client.get(route+"/revisions/2/report").data

@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
-from tea_engine import cost_methods, plant
+from tea_engine import correlations, cost_methods, plant
 from tea_engine.project_store import migrate
 
 
@@ -116,9 +116,12 @@ def _render(project, revision, data, *, historical=False, report=False, archived
                                revision=revision, symbol=data["basis"]["currency"] + " ")
         return html, 200, {"Content-Disposition": f'attachment; filename="samavesh-{project}-r{revision}.html"',
                            "Cache-Control": "no-store"}
+    with database() as conn:
+        models = [(key, json.loads(raw)) for key, raw in conn.execute(
+            "SELECT id,definition FROM correlation_versions WHERE project=? ORDER BY library,version", (project,))]
     return render_template(
         "project_detail.html", project=project, revision=revision, data=data, result=result,
-        selected_equipment=next((e for e in data["equipment"] if e["tag"] == request.args.get("edit")), {}),
+        models=models, selected_equipment=next((e for e in data["equipment"] if e["tag"] == request.args.get("edit")), {}),
         equipment_types=plant.EQUIPMENT_TYPES, capital_categories=plant.CAPITAL_CATEGORIES,
         operating_categories=plant.OPERATING_CATEGORIES, token=token(), archived=archived, historical=historical,
         symbol=data["basis"]["currency"] + " ",
@@ -256,6 +259,18 @@ def revise(project):
                 key = uuid4().hex
                 connection.execute("INSERT INTO revisions(project,revision,snapshot) VALUES(?,1,?)",
                                    (key, json.dumps(data, allow_nan=False)))
+                models = connection.execute("SELECT id,library,version,definition FROM correlation_versions WHERE project=?", (project,)).fetchall()
+                ids = {}
+                for old, library, version, definition in models:
+                    cursor = connection.execute("INSERT INTO correlation_versions(project,library,version,definition) VALUES(?,?,?,?)",
+                                                (key, library, version, definition))
+                    ids[old] = cursor.lastrowid
+                for item in data["equipment"]:
+                    if item.get("correlation"):
+                        item["correlation"]["id"] = ids[item["correlation"]["id"]]
+                data["calculated"] = plant.estimate(data)
+                connection.execute("UPDATE revisions SET snapshot=? WHERE project=? AND revision=1",
+                                   (json.dumps(data, allow_nan=False), key))
                 return redirect(url_for("projects.detail", project=key), code=303)
             if group == "delete":
                 if form.get("confirm") != project:
@@ -296,7 +311,10 @@ def revise(project):
                 if form.get("action") == "remove":
                     selected = form.get(key, "").strip().casefold()
                 else:
-                    entry = parser(form)
+                    if group == "equipment" and form.get("mode") == "correlation":
+                        entry = correlations.apply(connection, project, form)
+                    else:
+                        entry = parser(form)
                     selected = entry[key].casefold()
                 if group == "equipment" and form.get("action") == "add" and any(
                     line[key].casefold() == selected for line in data[group]

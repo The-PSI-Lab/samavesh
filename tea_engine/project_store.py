@@ -6,9 +6,9 @@ import sqlite3
 def migrate(connection):
     connection.execute("PRAGMA foreign_keys=ON")
     version = connection.execute("PRAGMA user_version").fetchone()[0]
-    if version > 1:
+    if version > 2:
         raise ValueError("This database requires a newer SAMAVESH release.")
-    if version == 1:
+    if version == 2:
         return
     connection.execute("BEGIN IMMEDIATE")
     try:
@@ -27,7 +27,11 @@ def migrate(connection):
                            "BEGIN INSERT OR IGNORE INTO project_registry(id) VALUES(NEW.project); END")
         connection.execute("CREATE TRIGGER IF NOT EXISTS remove_project AFTER DELETE ON project_registry "
                            "BEGIN DELETE FROM revisions WHERE project=OLD.id; END")
-        connection.execute("PRAGMA user_version=1")
+        connection.execute("CREATE TABLE IF NOT EXISTS correlation_versions (id INTEGER PRIMARY KEY,"
+                           " project TEXT NOT NULL REFERENCES project_registry(id) ON DELETE CASCADE,"
+                           " library TEXT NOT NULL, version TEXT NOT NULL, definition TEXT NOT NULL,"
+                           " created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(project, library, version))")
+        connection.execute("PRAGMA user_version=2")
         connection.commit()
     except sqlite3.Error:
         connection.rollback()

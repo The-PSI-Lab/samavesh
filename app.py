@@ -2,10 +2,14 @@
 
 from os import environ
 
+import json
+import sqlite3
+
 import click
 from flask import Flask, redirect, render_template, url_for
 
 from plant_projects import database, init_projects
+from tea_engine import correlations
 
 app = Flask(__name__)
 app.config.update(
@@ -37,6 +41,19 @@ def migrate_command():
     with database() as connection:
         version = connection.execute("PRAGMA user_version").fetchone()[0]
     click.echo(f"Project database schema {version}")
+
+
+@app.cli.command("install-correlation")
+@click.argument("project")
+@click.argument("model_file", type=click.File("r", encoding="utf-8"))
+def install_correlation(project, model_file):
+    """Install one operator-reviewed immutable version in a single project."""
+    try:
+        with database() as connection:
+            correlations.install(connection, project, json.load(model_file))
+    except (ValueError, TypeError, sqlite3.IntegrityError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo("Installed project correlation version.")
 
 
 if __name__ == "__main__":

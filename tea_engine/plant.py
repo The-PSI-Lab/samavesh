@@ -85,7 +85,7 @@ def equipment_entry(data):
         **{key: _text(data, key) for key in ("tag", "area", "specification", "material",
                                             "conditions", "source", "scope_notes")},
         "type": _choice(data, "type", EQUIPMENT_TYPES),
-        "mode": _choice(data, "mode", ("vendor quotation", "user supplied")),
+        "mode": _choice(data, "mode", ("vendor quotation", "user supplied", "correlation", "historical reference")),
         "scope": _choice(data, "scope", ("purchase only", "installed package")),
         "boundary": _choice(data, "boundary", ("ISBL", "OSBL")),
         "sizing": sizing,

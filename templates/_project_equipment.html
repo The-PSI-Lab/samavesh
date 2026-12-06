@@ -21,8 +21,13 @@
 {{ equipment_field("utility_source","Source of supplied electricity demand",required=false) }}
 {{ equipment_field("maintenance_per_item","Annual maintenance per item in reporting currency", "", "number", false) }}
 {{ equipment_field("conditions", "Design temperature, pressure and service") }}
-    {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied")) }}
-    {{ equipment_select("scope", "Package scope", ("purchase only", "installed package")) }}
+    {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied", "historical reference", "correlation")) }}
+    <fieldset id="model-inputs"><legend>Correlation inputs</legend>
+<label>Installed version<select name="correlation_id"><option value="">Select version</option>{% for id,m in models %}<option value="{{ id }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
+{{ field("driver_value","Supplied driver value",entry.correlation.value if entry.correlation else '',"number",false) }}
+{{ field("driver_unit","Driver unit",entry.correlation.unit if entry.correlation else '',required=false) }}
+</fieldset>
+{{ equipment_select("scope", "Package scope", ("purchase only", "installed package")) }}
     {{ equipment_field("scope_notes", "Included and excluded costs") }}
     {{ equipment_field("unit_cost", "Source cost per item", '', "number") }}{{ equipment_field("source", "Quote or estimate reference") }}
     {{ equipment_select("source_currency", "Source currency", ("INR", "USD", "EUR", "GBP", "JPY"), data.basis.currency) }}
@@ -35,3 +40,19 @@
   </form>
   <p>Correlation-based costing requires model approval and permission to use its source data.</p>
 </details>
+<script>
+(() => {
+ const form = document.querySelector('#equipment-form form');
+ const mode = form.elements.mode;
+ function showMethod() {
+   const model = mode.value === 'correlation';
+   form.querySelector('#model-inputs').hidden = !model;
+   for (const key of ['unit_cost','source','source_year','source_currency']) {
+     form.elements[key].disabled = model;
+     form.elements[key].closest('label').hidden = model;
+   }
+ }
+ mode.addEventListener('change',showMethod);
+ showMethod();
+})();
+</script>
