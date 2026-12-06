@@ -3,6 +3,7 @@
 from hashlib import sha256
 import hmac
 import json
+import os
 import secrets
 import sqlite3
 from contextlib import closing, contextmanager
@@ -11,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, has_request_context, redirect, render_template, request, url_for
 
 from tea_engine import correlations, cost_methods, plant, project_exchange
 from tea_engine.project_store import migrate
@@ -36,21 +37,49 @@ def local_only():
         loopback = False
     if not loopback:
         abort(404)
+    organization()
     if request.method == "POST" and not hmac.compare_digest(
         request.form.get("token", "").encode(), token().encode()
     ):
         abort(400, "Reload the local workspace and retry.")
 
 
+def organization():
+    members = current_app.config.get("ORGANIZATION_MEMBERS")
+    if members is None:
+        return None
+    if not has_request_context():
+        org = current_app.config.get("CLI_ORGANIZATION")
+        if not org or org not in members.values():
+            raise ValueError("Select a configured organization for this CLI operation.")
+        return org
+    # REMOTE_USER is a trusted WSGI server variable, never an HTTP header.
+    identity = request.environ.get("REMOTE_USER")
+    org = members.get(identity)
+    if not org:
+        abort(403)
+    return org
+
+
 def token():
-    return current_app.extensions["local_projects_token"]
+    secret = current_app.extensions["local_projects_token"]
+    org = organization()
+    if org is None:
+        return secret
+    return hmac.new(secret.encode(), org.encode(), "sha256").hexdigest()
 
 
 @contextmanager
 def database():
     location = Path(current_app.config.get("PROJECT_DB") or Path(current_app.instance_path) / "projects.sqlite3")
+    org = organization()
+    if org is not None:
+        location = location.parent / (location.name + ".organizations") / (sha256(org.encode()).hexdigest() + ".sqlite3")
     location.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(location)) as connection, connection:
+    db_path = str(location.resolve())
+    if os.name == "nt" and len(db_path) >= 240 and not db_path.startswith("\\"):
+        db_path = "\\\\?\\" + db_path
+    with closing(sqlite3.connect(db_path)) as connection, connection:
         migrate(connection)
         yield connection
 
@@ -128,6 +157,10 @@ def _insert_project(data):
     with database() as connection:
         connection.execute("INSERT INTO revisions(project, revision, snapshot) VALUES (?,1,?)",
                            (key, json.dumps(data, allow_nan=False)))
+        library = current_app.config.get("CHAPTER16_LIBRARY")
+        if library:
+            for model in json.loads(Path(library).read_text(encoding="utf8")):
+                correlations.install(connection, key, model)
     return redirect(url_for("projects.detail", project=key), code=303)
 
 

@@ -76,3 +76,7 @@ Proposal decisions are recorded in [governance](docs/00-governance/PROJECT_GOVER
 The scoped regression suite executed 206 test items. 58 passed, including three real Chrome workflows; 148 legacy web-contract items were intentionally skipped. All 21 executed subtests passed. Evidence is in validation_reports/sprint4/nonbrowser.xml and browser.xml. Both ethanol datasets completed the active project browser workflow. Reproduce with the local virtual environment and "python -m pytest tests". Dataset outputs must be directed to a new SAMAVESH_VALIDATION_OUTPUT directory to preserve historical files.
 
 The [benchmark discrepancy register](docs/08-quality/SPRINT_4_BENCHMARK.md) records the numerical differences and missing evidence. Local workbooks and narrative report are in validation_reports/sprint4. The Chapter 16 library still needs packaging, default selection, additional approved definitions, and coverage review. Production organization isolation and release approval remain open.
+
+## Sprint 4 completion review
+
+See [current handover](docs/11-management/SPRINT_4_HANDOVER.md). Source-based production reconciliation, 36 migrated cases, scoped organization persistence and local Chapter 16 library selection are implemented. Full regression run recorded 95 passes, 148 historical skips and 21 passing subtests. Separate all-family browser test tracked independently. Remaining work includes full assertion-level legacy parity, wider subtype fits, commercial rights and independent industrial evidence.

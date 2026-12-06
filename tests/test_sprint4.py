@@ -106,3 +106,21 @@ def test_model_scope_switching_and_immutable_revision(workspace):
     assert client.post(route,data=dict(form, revision=2, mode="user supplied",unit_cost=120)).status_code == 303
     assert b"240.00" in client.get(route).data
     assert b"360.00" in client.get(route+"/revisions/2/report").data
+
+def test_organization_boundaries(workspace, monkeypatch):
+    import re
+    client, _ = workspace
+    monkeypatch.setitem(app.config,"ORGANIZATION_MEMBERS",{"alice":"A","bob":"B"})
+    alice = {"REMOTE_USER":"alice"}
+    bob = {"REMOTE_USER":"bob"}
+    assert client.get("/projects/",headers={"X-Remote-User":"alice"}).status_code == 403
+    def get_token(identity):
+        page = client.get("/projects/",environ_overrides=identity)
+        return re.search(rb'name="token" value="([^"]+)"',page.data)[1].decode()
+    token_a, token_b = get_token(alice), get_token(bob)
+    assert token_a != token_b
+    project = client.post("/projects/demo",data={"token":token_a},environ_overrides=alice).location
+    for suffix in ("","/revisions/1","/revisions/1/export","/revisions/1/report"):
+        assert client.get(project+suffix,environ_overrides=bob).status_code == 404
+    assert client.post(project,data={"token":token_b,"revision":1,"group":"archive"},environ_overrides=bob).status_code == 404
+    assert client.get(project,environ_overrides=alice).status_code == 200

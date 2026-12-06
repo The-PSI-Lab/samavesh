@@ -18,3 +18,22 @@
 5. Track C produced USD 3,058.52 for the base-case ejector. The other vacuum unit requires 1,250 ft3/min, outside the 50–350 ft3/min Chapter 16 range. No whole-plant independent cost is available. Larger-scale vacuum drivers were not reported.
 
 Source: Lundberg et al., DOI 10.1021/acssuschemeng.8b03774, Tables 1–3, Figure 3, Supporting Information S1–S4; Seider et al., fourth edition, Table 16.32, p. 485.
+
+
+## Production basis and capital bridge
+
+Figure 2 labels the C-5 product as stream 19. The purification paragraph on p. 15318 calls the distillate stream 16. Figure 2 and SI Table S1 agree that stream 16 feeds C-5. Stream 19 contains 9.945 kmol/h MCL and 0.010 kmol/h other species, yielding 99.90 mol% MCL. Its MCL component already accounts for recovery and purity. Stream 18 leaves in the bottoms. Streams 8, 22 and 23 are internal recycle and receive no sales credit.
+
+The molar masses from C7H8O and C7H12O2 are 108.140 and 128.171 kg/kmol. Stream 1 supplies 11.600 kmol/h cresol. The saleable molar yield is 9.945/11.600 = 85.733%. At 8,000 hours the product component is 10.1973 million kg/y. Exactly 10,000 t/y of feed at that yield gives 10.1613 million kg/y. Oxygen and hydrogen incorporated into MCL account for the molar-mass ratio. The product mass can therefore exceed the fresh cresol mass.
+
+Multiplying 10 million kg feed by the molar yield alone yields 8.5733 million kg. Figure 3 independently implies 8.5763 million kg from USD 10 million / USD 1.166 per kg. Their agreement supports a denominator hypothesis. Only the authors' economic model can establish whether they applied a molar yield on a mass basis, used a different saleable quantity, or allocated costs differently.
+
+|Feed t/y|Stream-based MSP|Exactly nominal feed MSP|Molar-as-mass diagnostic MSP|Paper MSP|
+|---:|---:|---:|---:|---:|
+|10000|2.9747|2.9852|3.5382|3.521|
+|30000|2.3573|2.3656|2.8038|2.798|
+|60000|2.1682|2.1759|2.5789|2.557|
+
+All prices are USD/kg. SI S2 specifies 12 months construction, three months startup with full OPEX and zero sales, 35% tax, 15% return, five-year 150% declining balance and working capital of 5% TCI. Year-zero investment, half-year depreciation, no tax benefit on losses, full fixed-capital depreciation, terminal working capital recovery and year-end discounting are implementation conventions. Raw unrounded Aspen cash flows and depreciation basis remain unavailable.
+
+S3 already includes the vacuum package (USD 236,044 installed). Adding it again would double count. The 15 groups sum to USD 23,916,544, leaving USD 1,083,456 against Table 2. Base block sums in S3 are USD 729,600, 13,039,600, 2,333,000 and 7,814,344 respectively. The largest difference against the published block rows is hydrogenation. Catalyst inventory and offsites require separate evidence before allocation. Table 2 block rows themselves sum to USD 26.4 million. Rounding alone cannot close either gap. Preserve the reported vacuum package for historical costing. The independent liquid-ring fit remains out of domain.

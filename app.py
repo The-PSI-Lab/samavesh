@@ -15,8 +15,15 @@ app = Flask(__name__)
 app.config.update(
     LOCAL_PROJECTS=environ.get("SAMAVESH_LOCAL_PROJECTS", "1") == "1",
     PROJECT_DB=environ.get("SAMAVESH_PROJECT_DB"),
+    ORGANIZATION_MEMBERS=json.loads(environ["SAMAVESH_ORGANIZATION_MEMBERS"]) if "SAMAVESH_ORGANIZATION_MEMBERS" in environ else None,
+    CHAPTER16_LIBRARY=environ.get("SAMAVESH_CHAPTER16_LIBRARY"),
+    CLI_ORGANIZATION=environ.get("SAMAVESH_CLI_ORGANIZATION"),
     MAX_CONTENT_LENGTH=4 * 1024 * 1024,
 )
+if "SAMAVESH_ORGANIZATION_MEMBERS" in environ:
+    members = app.config["ORGANIZATION_MEMBERS"]
+    if not isinstance(members, dict) or not all(isinstance(org, str) and org.strip() for org in members.values()):
+        raise ValueError("Organization membership must map authenticated identities to organization names.")
 init_projects(app)
 
 

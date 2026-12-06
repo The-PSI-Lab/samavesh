@@ -42,3 +42,5 @@ Document GOV-002 · v0.2 · 2026-11-29 · Second-stage review
 Related topics are consolidated by domain. Cost and formula evidence appears once and is referenced by product and quality documents. Design guidance lives with the live audit and report specification. Begin with [PLANS](PLANS.md) for current status.
 
 Sprint 4 literature review and three-scale results are in the [benchmark reconciliation](docs/08-quality/SPRINT_4_BENCHMARK.md).
+
+[Sprint 4 engineering handover](docs/11-management/SPRINT_4_HANDOVER.md) and [18-category costing coverage](docs/06-cost-economics/SPRINT4_MODEL_COVERAGE.md).

@@ -25,9 +25,9 @@
 {{ equipment_field("utility_source","Source of supplied electricity demand",required=false) }}
 {{ equipment_field("maintenance_per_item","Annual maintenance per item in reporting currency", "", "number", false) }}
 {{ equipment_field("conditions", "Design temperature, pressure and service") }}
-    {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied", "historical reference", "correlation")) }}
-    <fieldset id="model-inputs"><legend>Correlation inputs</legend>
-<label>Installed version<select name="correlation_id"><option value="">Select version</option>{% for id,m in models %}<option value="{{ id }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
+    {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied", "historical reference", "correlation"), "correlation") }}
+    <fieldset id="model-inputs"><legend>Chapter 16 or approved alternative</legend>{% if not models %}<p>No installed model. Select a documented cost source to continue.</p>{% endif %}
+<label>Installed version<select name="correlation_id"><option value="">Select applicable version</option>{% for id,m in models %}<option value="{{ id }}" data-family="{{ m.family }}" data-unit="{{ m.unit }}" data-driver="{{ m.driver }}" data-min="{{ m.minimum }}" data-max="{{ m.maximum }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
 {{ field("driver_value","Supplied driver value",entry.correlation.value if entry.correlation else '',"number",false) }}
 {{ field("driver_unit","Driver unit",entry.correlation.unit if entry.correlation else '',required=false) }}
 </fieldset>
@@ -56,6 +56,50 @@
      form.elements[key].closest('label').hidden = model;
    }
  }
+ const inherited = {
+   hours_override: {{ data.basis.hours|tojson }},
+   tariff_override: {{ data.basis.get('electricity_tariff')|tojson }}
+ };
+ for (const [name, projectValue] of Object.entries(inherited)) {
+   if (projectValue === null) continue;
+   const input = form.elements[name];
+   const label = input.closest('label');
+   let usesDefault = input.value === '';
+   const status = document.createElement('span');
+   const reset = document.createElement('button');
+   reset.type = 'button';
+   reset.textContent = 'Reset to project default';
+   // Leave the primary submit control first in form button order.
+   form.append(reset);
+   reset.setAttribute('aria-label', 'Reset ' + name + ' to project default');
+   label.append(status);
+   function display() {
+     if (usesDefault) input.value = projectValue;
+     status.textContent = usesDefault ? 'Inherited from project' : 'Equipment override';
+     reset.textContent = 'Reset ' + (name === 'hours_override' ? 'hours' : 'tariff') + ' to project default';
+     reset.disabled = usesDefault;
+   }
+   reset.addEventListener('click', () => {usesDefault = true; display();});
+   input.addEventListener('input', () => {usesDefault = false; display();});
+   form.addEventListener('formdata', event => {if (usesDefault) event.formData.delete(name);});
+   display();
+ }
+ const registry = form.elements.correlation_id;
+ function filterModels() {
+   for (const option of registry.options) {
+     if (option.value) option.disabled = option.dataset.family !== form.elements.type.value;
+   }
+   if (registry.selectedOptions[0]?.disabled) registry.value = '';
+ }
+ function driverHint() {
+   const basis = registry.selectedOptions[0]?.dataset || {};
+   form.elements.driver_value.placeholder = basis.driver ? basis.driver + ' (' + basis.min + ' to ' + basis.max + ')' : '';
+   form.elements.driver_unit.placeholder = basis.unit || '';
+ }
+ registry.addEventListener('change', driverHint);
+ form.elements.type.addEventListener('change', () => {filterModels();driverHint();});
+ filterModels();
+ driverHint();
  mode.addEventListener('change',showMethod);
  showMethod();
 })();
