@@ -23,6 +23,7 @@
 {{ equipment_field("thermal_tariff_override","Equipment tariff per purchased thermal kWh (blank inherits)","", "number",false) }}
 {% if data.basis.basis == "brownfield" %}{{ equipment_field("baseline_thermal_kw","Baseline thermal duty per item (kW)","","number",false) }}{% endif %}
 {{ equipment_field("utility_source","Source of supplied electricity demand",required=false) }}
+{{ equipment_field("maintenance_purchase_pct","Annual maintenance as % of normalized purchase cost (alternative to fixed allowance)", "", "number", false) }}
 {{ equipment_field("maintenance_per_item","Annual maintenance per item in reporting currency", "", "number", false) }}
 {{ equipment_field("conditions", "Design temperature, pressure and service") }}
     {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied", "historical reference", "correlation"), "correlation") }}
@@ -41,6 +42,7 @@
     {{ equipment_field("location_factor", "Documented location factor", 1, "number") }}
     {{ equipment_field("adjustment_basis", "Index, exchange rate and location references", required=false) }}
     <button class="btn-pdf">Save equipment</button>
+    <button type="button" id="reset-currency">Use project currency for a new source amount</button>
   </form>
   <p>Correlation-based costing requires model approval and permission to use its source data.</p>
 </details>
@@ -84,6 +86,19 @@
    form.addEventListener('formdata', event => {if (usesDefault) event.formData.delete(name);});
    display();
  }
+ const currency = form.elements.source_currency;
+ function currencyChanged() {
+   form.elements.unit_cost.value = '';
+   form.elements.fx.value = currency.value === {{ data.basis.currency|tojson }} ? 1 : '';
+   form.elements.unit_cost.placeholder = 'Enter source amount in ' + currency.value;
+ }
+ currency.addEventListener('change',currencyChanged);
+ form.querySelector('#reset-currency').addEventListener('click', () => {
+   if (currency.value !== {{ data.basis.currency|tojson }}) {
+     currency.value = {{ data.basis.currency|tojson }};
+     currencyChanged();
+   }
+ });
  const registry = form.elements.correlation_id;
  function filterModels() {
    for (const option of registry.options) {

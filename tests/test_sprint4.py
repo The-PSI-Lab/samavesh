@@ -97,7 +97,7 @@ def test_model_scope_switching_and_immutable_revision(workspace):
         with pytest.raises(sqlite3.IntegrityError):
             install(db,project,source)
     form = dict(pilot["equipment"][0], subtype="test",material="steel", mode="correlation",
-                correlation_id=1,driver_unit="m3/h",driver_value=4,group="equipment",token=token,revision=1)
+                maintenance_purchase_pct=5,correlation_id=1,driver_unit="m3/h",driver_value=4,group="equipment",token=token,revision=1)
     assert client.post(route,data=dict(form, driver_value=11)).status_code == 422
     other = client.post("/projects/demo", data={"token":token}).location
     assert client.post(other, data=form).status_code == 422
@@ -105,6 +105,13 @@ def test_model_scope_switching_and_immutable_revision(workspace):
     assert b"360.00" in client.get(route).data
     assert client.post(route,data=dict(form, revision=2, mode="user supplied",unit_cost=120)).status_code == 303
     assert b"240.00" in client.get(route).data
+    with app.app_context(), database() as db:
+        from plant_projects import snapshot
+        _, before = snapshot(db, project, 2)
+        _, after = snapshot(db, project, 3)
+    assert before["calculated"]["opex"] == pytest.approx(18)
+    assert after["calculated"]["opex"] == pytest.approx(12)
+
     assert b"360.00" in client.get(route+"/revisions/2/report").data
 
 def test_organization_boundaries(workspace, monkeypatch):

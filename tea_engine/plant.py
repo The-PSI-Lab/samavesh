@@ -101,6 +101,7 @@ def equipment_entry(data):
         "baseline_kw": _optional(data, "baseline_kw"),
         "hours_override": _optional(data, "hours_override", 8784),
         "tariff_override": _optional(data, "tariff_override"),
+        "maintenance_purchase_pct": _optional(data,"maintenance_purchase_pct",100),
         "maintenance_per_item": _optional(data, "maintenance_per_item"),
         "utility_source": _text(data, "utility_source", required=False),
         "quantity": _integer(data, "quantity", 1, 100000),
@@ -253,6 +254,11 @@ def equipment_expenses(items, basis):
                              tag=tag,quantity=item["thermal_kw"]*scale,quantity_unit="kWh thermal",rate=rate,
                              baseline_quantity=None if baseline is None else baseline*scale,source=item["utility_source"]))
         annual = item.get("maintenance_per_item")
+        percent = item.get("maintenance_purchase_pct")
+        if percent is not None:
+            if annual is not None or item["scope"] != "purchase only":
+                raise ValueError("Purchase-based maintenance requires a purchase-only scope and no fixed allowance.")
+            annual = item["extended"] / item["quantity"] * percent / 100
         if annual is not None:
             rows.append(dict(line_id=f"{tag}/maintenance", category="Maintenance", behavior="fixed",
                              area=item["area"], tag=tag, quantity=item["quantity"], quantity_unit="item",
