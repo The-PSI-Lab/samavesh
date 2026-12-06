@@ -1,0 +1,37 @@
+{% from "_project_fields.html" import field, select, revision_fields %}
+{% macro equipment_field(key,label,value='',type='text',required=true) %}{{ field(key,label,entry[key] if entry.get(key) is not none else value,type,required) }}{% endmacro %}
+{% macro equipment_select(key,label,options,value='') %}{{ select(key,label,options,entry.get(key,value)) }}{% endmacro %}
+<details id="equipment-form" class="panel" {% if entry %}open{% endif %}><summary>{{ "Edit equipment" if entry else "Add equipment" }}</summary>
+  <p>Enter vendor or independently calculated sizing. Each tag identifies one project item. Clear an hours or tariff override to inherit the current project value.</p>
+  <form method="post" class="project-form">
+    {{ revision_fields(token, revision, "equipment") }}
+<input type="hidden" name="original_tag" value="{{ entry.tag|default('') }}">
+<input type="hidden" name="action" value="{{ 'edit' if entry else 'add' }}">
+    {{ equipment_field("tag", "Equipment tag") }}{{ equipment_field("area", "Process area") }}
+    {{ equipment_select("type", "Equipment family", equipment_types) }}
+    {{ equipment_field("quantity", "Quantity", 1, "number") }}
+    {{ equipment_select("boundary", "Plant boundary", ("ISBL", "OSBL")) }}
+    {{ equipment_select("sizing", "Sizing basis", ("externally calculated", "vendor specified")) }}
+    {{ equipment_field("specification", "Size, dimensions and units") }}{{ equipment_field("material", "Material of construction") }}
+    {{ equipment_field("subtype", "Equipment subtype", required=false) }}{{ equipment_field("service","Service",required=false) }}
+{{ equipment_field("electrical_kw","Supplied electrical input per item (kW)", "", "number", false) }}
+{% if data.basis.basis == "brownfield" %}{{ equipment_field("baseline_kw","Baseline kW per item", "", "number", false) }}{% endif %}
+{{ equipment_field("hours_override","Override annual hours (project " ~ data.basis.hours ~ ")", "", "number", false) }}
+{{ equipment_field("tariff_override","Override electricity tariff per kWh (project " ~ (data.basis.electricity_tariff|default("unset")) ~ " " ~ data.basis.currency ~ ")", "", "number", false) }}
+{{ equipment_field("utility_source","Source of supplied electricity demand",required=false) }}
+{{ equipment_field("maintenance_per_item","Annual maintenance per item in reporting currency", "", "number", false) }}
+{{ equipment_field("conditions", "Design temperature, pressure and service") }}
+    {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied")) }}
+    {{ equipment_select("scope", "Package scope", ("purchase only", "installed package")) }}
+    {{ equipment_field("scope_notes", "Included and excluded costs") }}
+    {{ equipment_field("unit_cost", "Source cost per item", '', "number") }}{{ equipment_field("source", "Quote or estimate reference") }}
+    {{ equipment_select("source_currency", "Source currency", ("INR", "USD", "EUR", "GBP", "JPY"), data.basis.currency) }}
+    {{ equipment_field("source_year", "Source year", data.basis.year, "number") }}{{ equipment_field("source_location", "Source location", data.basis.location) }}
+    {{ equipment_field("escalation", "Documented escalation factor", 1, "number") }}
+    {{ equipment_field("fx", "Estimate currency per source currency", 1, "number") }}
+    {{ equipment_field("location_factor", "Documented location factor", 1, "number") }}
+    {{ equipment_field("adjustment_basis", "Index, exchange rate and location references", required=false) }}
+    <button class="btn-pdf">Save equipment</button>
+  </form>
+  <p>Correlation-based costing requires model approval and permission to use its source data.</p>
+</details>

@@ -26,31 +26,20 @@
   </form>
 </details>
 <details class="panel">
-  <summary>Add or revise equipment</summary>
-  <p>Enter vendor or independently calculated sizing. Use the same tag to replace an existing line in a new revision.</p>
-  <form method="post" class="project-form">
-    {{ revision_fields(token, revision, "equipment") }}
-    {{ field("tag", "Equipment tag") }}{{ field("area", "Process area") }}
-    {{ select("type", "Equipment family", equipment_types) }}
-    {{ field("quantity", "Quantity", 1, "number") }}
-    {{ select("boundary", "Plant boundary", ("ISBL", "OSBL")) }}
-    {{ select("sizing", "Sizing basis", ("externally calculated", "vendor specified")) }}
-    {{ field("specification", "Size, dimensions and units") }}{{ field("material", "Material of construction") }}
-    {{ field("conditions", "Design temperature, pressure and service") }}
-    {{ select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied")) }}
-    {{ select("scope", "Package scope", ("purchase only", "installed package")) }}
-    {{ field("scope_notes", "Included and excluded costs") }}
-    {{ field("unit_cost", "Source cost per item", '', "number") }}{{ field("source", "Quote or estimate reference") }}
-    {{ select("source_currency", "Source currency", ("INR", "USD", "EUR", "GBP", "JPY"), data.basis.currency) }}
-    {{ field("source_year", "Source year", data.basis.year, "number") }}{{ field("source_location", "Source location", data.basis.location) }}
-    {{ field("escalation", "Documented escalation factor", 1, "number") }}
-    {{ field("fx", "Estimate currency per source currency", 1, "number") }}
-    {{ field("location_factor", "Documented location factor", 1, "number") }}
-    {{ field("adjustment_basis", "Index, exchange rate and location references", required=false) }}
-    <button class="btn-pdf">Save equipment</button>
-  </form>
-  <p>Correlation-based costing requires model approval and permission to use its source data.</p>
-</details>
+  <summary>Add or revise material streams</summary>
+<form method="post" class="project-form">{{ revision_fields(token, revision, "materials") }}
+{{ field("line_id","Stream ID") }}{{ field("name","Material") }}
+{{ select("kind","Accounting role", ("Purchased feedstock","Internal stream","Recycle","Waste")) }}
+{{ field("quantity","Supplied quantity", "", "number") }}{{ field("quantity_unit","Physical unit") }}
+{{ select("period","Quantity per", ("hour","day","year")) }}{{ field("rate","Purchase or disposal price per unit in reporting currency", "", "number", false) }}
+{% if data.basis.basis == "brownfield" %}{{ field("baseline_quantity","Baseline quantity per same period", "", "number", false) }}{% endif %}
+{{ field("source","Source and treatment basis") }}<button>Save material stream</button></form>
+</details>{% set entry = selected_equipment|default({},true) %}
+{% include "_project_equipment.html" %}
+{% for e in data.equipment %}
+<p><a href="{{ url_for('projects.detail',project=project,edit=e.tag) }}#equipment-form">Edit {{ e.tag }}</a></p>
+<form method="post">{{ revision_fields(token,revision,"duplicate_equipment") }}<input type="hidden" name="original_tag" value="{{ e.tag }}">{{ field("tag","New tag for copy of " ~ e.tag) }}<button>Duplicate equipment</button></form>
+{% endfor %}
 <details class="panel">
   <summary>Add or revise a capital cost</summary>
   <form method="post" class="project-form">
@@ -86,6 +75,8 @@
     {{ field("contingency", "Contingency on included capital (%)", f.contingency*100 if f else 0, "number") }}
     {{ field("working_capital", "Incremental working capital", f.working_capital|default(0), "number") }}
     {{ field("depreciable_capital", "Depreciable capital", f.depreciable_capital|default(0), "number") }}
+    {{ select("depreciation_method","Depreciation schedule",("straight line","150% DB 5y half-year"),f.depreciation_method|default("straight line")) }}
+    {{ field("startup_months","First operating year months at full expense and zero revenue", f.startup_months|default(0), "number") }}
     {{ field("construction", "Construction years", f.construction|default(1), "number") }}
     {{ field("years", "Operating life (years)", f.years|default(5), "number") }}
     {{ field("utilization", "Utilization (%)", f.utilization*100 if f else 100, "number") }}
@@ -101,7 +92,7 @@
 {% include "_project_product_fields.html" %}
 <details class="panel">
   <summary>Remove a line in a new revision</summary>
-  {% for group, key in (("equipment", "tag"), ("capital", "line_id"), ("operating", "line_id"), ("products", "line_id")) %}
+  {% for group, key in (("materials","line_id"), ("equipment", "tag"), ("capital", "line_id"), ("operating", "line_id"), ("products", "line_id")) %}
   {% for line in data.get(group, []) %}
   <form method="post">
     {{ revision_fields(token, revision, group) }}

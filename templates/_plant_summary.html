@@ -102,3 +102,8 @@
 </section>
 {% endif %}
 <p>Method: scoped line-item capital and fixed or utilization-scaled annual operating costs. Unlevered project cash flow uses even capital draws, straight-line depreciation, tax on positive taxable margin, and recovery of entered working capital at closure. Figures depend on included lines and supplied data. They carry no estimate class or independent industrial validation.</p>
+
+{% if data.materials %}<section class="panel"><h2>Material schedule</h2><div class="project-table"><table>
+<tr><th>Stream</th><th>Material</th><th>Role</th><th>Supplied quantity</th><th>Source</th></tr>
+{% for m in data.materials %}<tr><td>{{ m.line_id }}</td><td>{{ m.name }}</td><td>{{ m.kind }}</td><td>{{ m.quantity }} {{ m.quantity_unit }}/{{ m.period }}</td><td>{{ m.source }}</td></tr>{% endfor %}
+</table></div></section>{% endif %}

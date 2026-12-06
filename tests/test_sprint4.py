@@ -1,5 +1,8 @@
 import json
 import sqlite3
+from pathlib import Path
+
+from tea_engine import plant
 
 import pytest
 
@@ -40,3 +43,40 @@ def test_project_lifecycle(workspace):
     assert post("delete", 3, confirm=project.split("/")[-1]).status_code == 303
     assert client.get(project + "/revisions/1").status_code == 404
     assert client.get(clone).status_code == 200
+
+@pytest.mark.parametrize("family", plant.EQUIPMENT_TYPES)
+def test_project_equipment_utility_and_revision(workspace, family):
+    client, token = workspace
+    pilot = json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]
+    basis = dict(pilot["basis"], electricity_tariff=8)
+    route = client.post("/projects/", data=dict(basis, token=token)).location
+    entry = dict(pilot["equipment"][0], type=family, electrical_kw=2, utility_source="meter", quantity=3)
+    def submit(revision, group, payload):
+        return client.post(route, data=dict(payload, token=token, group=group, revision=revision))
+    assert submit(1, "equipment", entry).status_code == 303
+    assert b"48,000.00" in client.get(route).data
+    assert submit(2, "equipment", dict(entry, action="add")).status_code == 422
+    assert submit(2, "equipment", dict(entry, hours_override=200, tariff_override=4)).status_code == 303
+    assert submit(3, "basis", dict(basis, electricity_tariff=9)).status_code == 303
+    assert b"4,800.00" in client.get(route).data
+    assert b"48,000.00" in client.get(route + "/revisions/2/report").data
+    assert submit(4, "equipment", entry).status_code == 303
+    assert b"54,000.00" in client.get(route).data
+
+
+def test_material_period_and_recycle():
+    row = {"kind":"Purchased feedstock","line_id":"F","name":"Water","period":"day",
+           "quantity":3,"quantity_unit":"t","source":"balance","rate":5}
+    purchased = plant.material_entry(row)
+    internal = plant.material_entry(dict(row, kind="Recycle", line_id="R"))
+    result = plant.material_expenses({"materials":[purchased, internal]}, {"hours":8000,"operating_days":300})
+    assert len(result) == 1
+    assert result[0]["quantity"] * result[0]["rate"] == 4500
+
+
+def test_retired_web_routes(workspace):
+    client, _ = workspace
+    assert client.get("/").location == "/projects/"
+    assert client.get("/analysis/pump").status_code == 404
+    assert client.post("/calculate-pump").status_code == 404
+    assert client.get("/engineering/pump").status_code == 404

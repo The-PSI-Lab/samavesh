@@ -118,6 +118,7 @@ def _render(project, revision, data, *, historical=False, report=False, archived
                            "Cache-Control": "no-store"}
     return render_template(
         "project_detail.html", project=project, revision=revision, data=data, result=result,
+        selected_equipment=next((e for e in data["equipment"] if e["tag"] == request.args.get("edit")), {}),
         equipment_types=plant.EQUIPMENT_TYPES, capital_categories=plant.CAPITAL_CATEGORIES,
         operating_categories=plant.OPERATING_CATEGORIES, token=token(), archived=archived, historical=historical,
         symbol=data["basis"]["currency"] + " ",
@@ -232,7 +233,7 @@ def report(project, revision):
     return _render(project, revision, data, report=True)
 
 
-_LINES = {"equipment": ("tag", plant.equipment_entry),
+_LINES = {"materials": ("line_id", plant.material_entry), "equipment": ("tag", plant.equipment_entry),
           "capital": ("line_id", plant.capital_entry),
           "operating": ("line_id", plant.operating_entry),
           "products": ("line_id", plant.revenue_entry)}
@@ -270,7 +271,12 @@ def revise(project):
             if archived:
                 abort(409, "Restore this archived project before editing.")
             if group == "basis":
-                data["basis"] = plant.design_basis(form)
+                updated = plant.design_basis(form)
+                if updated["currency"] != data["basis"]["currency"] and any(
+                    data.get(key) for key in ("equipment", "materials", "capital", "operating", "products", "finance")
+                ):
+                    raise ValueError("Create a project in the new reporting currency before entering monetary lines.")
+                data["basis"] = updated
             elif group == "finance":
                 data["finance"] = plant.assumptions(form)
             elif group == "revenue_mode":
@@ -280,6 +286,11 @@ def revise(project):
                 if mode == "products" and not data.get("products"):
                     raise ValueError("Add at least one product before selecting the product ledger.")
                 data["revenue_mode"] = mode
+            elif group == "duplicate_equipment":
+                original = next((e for e in data["equipment"] if e["tag"] == form.get("original_tag")), None)
+                if original is None:
+                    abort(404)
+                data["equipment"].append(dict(original, tag=plant._text(form, "tag")))
             elif group in _LINES:
                 key, parser = _LINES[group]
                 if form.get("action") == "remove":
@@ -287,6 +298,12 @@ def revise(project):
                 else:
                     entry = parser(form)
                     selected = entry[key].casefold()
+                if group == "equipment" and form.get("action") == "add" and any(
+                    line[key].casefold() == selected for line in data[group]
+                ):
+                    raise ValueError("Choose a unique equipment tag or edit the existing item.")
+                if group == "equipment" and form.get("action") == "edit" and form.get("original_tag", "").casefold() != selected:
+                    raise ValueError("Preserve the tag on edit. Duplicate the item to use another tag.")
                 data[group] = [line for line in data.get(group, []) if line[key].casefold() != selected]
                 if form.get("action") != "remove":
                     data[group].append(entry)

@@ -56,6 +56,12 @@ def _choice(data, key, options):
     return value
 
 
+def _optional(data, key, maximum=None):
+    if data.get(key) in (None, ""):
+        return None
+    return _number(data, key, maximum=maximum)
+
+
 def design_basis(data):
     return {
         **{key: _text(data, key) for key in ("name", "location", "product_unit", "basis_notes", "exclusions")},
@@ -64,6 +70,10 @@ def design_basis(data):
         "basis": _choice(data, "basis", ("greenfield", "brownfield")),
         "capacity": _number(data, "capacity"),
         "hours": _number(data, "hours", maximum=8784),
+        "owner": _text(data, "owner", required=False),
+        "description": _text(data, "description", required=False),
+        "electricity_tariff": _optional(data, "electricity_tariff"),
+        "operating_days": _optional(data, "operating_days", 366),
         "balance_reference": _text(data, "balance_reference", required=False),
         "data_status": _choice(data, "data_status", ("synthetic", "user supplied")),
     }
@@ -79,6 +89,14 @@ def equipment_entry(data):
         "scope": _choice(data, "scope", ("purchase only", "installed package")),
         "boundary": _choice(data, "boundary", ("ISBL", "OSBL")),
         "sizing": sizing,
+        "subtype": _text(data, "subtype", required=False),
+        "service": _text(data, "service", required=False),
+        "electrical_kw": _optional(data, "electrical_kw"),
+        "baseline_kw": _optional(data, "baseline_kw"),
+        "hours_override": _optional(data, "hours_override", 8784),
+        "tariff_override": _optional(data, "tariff_override"),
+        "maintenance_per_item": _optional(data, "maintenance_per_item"),
+        "utility_source": _text(data, "utility_source", required=False),
         "quantity": _integer(data, "quantity", 1, 100000),
         "unit_cost": _number(data, "unit_cost"),
         "source_year": _integer(data, "source_year", 1900, 2200),
@@ -173,6 +191,9 @@ def assumptions(data):
     return {
         **{key: _number(data, key) for key in fields},
         **{key: _number(data, key, maximum=100) / 100 for key in ("contingency", "tax", "utilization")},
+        "startup_months": _optional(data, "startup_months", 12) or 0,
+        "depreciation_method": _choice(data, "depreciation_method", ("straight line", "150% DB 5y half-year"))
+                               if data.get("depreciation_method") else "straight line",
         "discount": _number(data, "discount") / 100,
         "years": _integer(data, "years", 1, 100),
         "construction": _integer(data, "construction", 0, 20),
@@ -191,6 +212,63 @@ def _equipment_value(item, basis):
     return item["quantity"] * item["unit_cost"] * item["escalation"] * item["fx"] * geography
 
 
+def equipment_expenses(items, basis):
+    rows = []
+    for item in items:
+        tag = item["tag"]
+        power = item.get("electrical_kw")
+        if power is not None:
+            hours = item.get("hours_override")
+            if hours is None:
+                hours = basis["hours"]
+            rate = item.get("tariff_override")
+            if rate is None:
+                rate = basis.get("electricity_tariff")
+            if rate is None or not item.get("utility_source"):
+                raise ValueError(f"{tag}: supply an electricity tariff and consumption source.")
+            scale = hours * item["quantity"]
+            base = item.get("baseline_kw")
+            rows.append(dict(line_id=f"{tag}/electricity", category="Electricity", behavior="variable",
+                             area=item["area"], tag=tag, quantity=power * scale, quantity_unit="kWh",
+                             rate=rate, baseline_quantity=None if base is None else base * scale,
+                             source=item["utility_source"]))
+        annual = item.get("maintenance_per_item")
+        if annual is not None:
+            rows.append(dict(line_id=f"{tag}/maintenance", category="Maintenance", behavior="fixed",
+                             area=item["area"], tag=tag, quantity=item["quantity"], quantity_unit="item",
+                             rate=annual, baseline_quantity=None, source=item["source"]))
+    return rows
+
+
+MATERIAL_KINDS = ("Purchased feedstock", "Internal stream", "Recycle", "Waste")
+
+
+def material_entry(data):
+    kind = _choice(data, "kind", MATERIAL_KINDS)
+    return dict(line_id=_text(data, "line_id"), name=_text(data, "name"), kind=kind,
+                quantity=_number(data, "quantity"), quantity_unit=_text(data, "quantity_unit"),
+                period=_choice(data, "period", ("hour", "day", "year")), source=_text(data, "source"),
+                rate=_number(data, "rate") if kind in ("Purchased feedstock", "Waste") else None,
+                baseline_quantity=_optional(data, "baseline_quantity"))
+
+
+def material_expenses(project, basis):
+    rows = []
+    for item in project.get("materials", []):
+        if item["kind"] not in ("Purchased feedstock", "Waste"):
+            continue
+        factor = {"hour": basis["hours"], "day": basis.get("operating_days"), "year": 1}[item["period"]]
+        if factor is None:
+            raise ValueError("Enter the operating days for daily material quantities.")
+        baseline = item.get("baseline_quantity")
+        rows.append(dict(line_id="material/" + item["line_id"],
+                         category="Waste treatment" if item["kind"] == "Waste" else "Raw materials",
+                         behavior="variable", area=item["name"], tag="", quantity=item["quantity"] * factor,
+                         quantity_unit=item["quantity_unit"], rate=item["rate"], source=item["source"],
+                         baseline_quantity=None if baseline is None else baseline * factor))
+    return rows
+
+
 def estimate(project):
     basis, fiscal = project["basis"], project.get("finance")
     products = project_revenue(project)
@@ -207,8 +285,10 @@ def estimate(project):
         if tag and items[tag]["scope"] == "installed package":
             raise ValueError(f'{tag}: a separate tagged capital line overlaps the installed package.')
 
+    derived = equipment_expenses(equipment, basis) + material_expenses(project, basis)
+    operating_inputs = project["operating"] + derived
     for group in ("capital", "operating"):
-        keys = [line["line_id"].casefold() for line in project[group]]
+        keys = [line["line_id"].casefold() for line in (operating_inputs if group == "operating" else project[group])]
         if len(set(keys)) != len(keys):
             raise ValueError(f"Use each {group} scope ID once.")
     capital = [dict(line, extended=line["amount"]) for line in project["capital"]]
@@ -217,7 +297,7 @@ def estimate(project):
     direct = fsum(boundaries.values())
     operating = []
     brownfield = basis["basis"] == "brownfield"
-    for line in project["operating"]:
+    for line in operating_inputs:
         tag = line["tag"].casefold()
         if tag and (tag not in items or line["area"] != items[tag]["area"]):
             raise ValueError(f'{line["line_id"]}: use a known OPEX equipment tag in the same area.')
@@ -280,22 +360,32 @@ def _financial(fiscal, fci, production, operating, baseline_opex, products=None)
     draws = max(1, fiscal["construction"])
     working = fiscal["working_capital"]
     invested = fci + working
-    depreciation = fiscal["depreciable_capital"] / years
+    fractions = [1 / years] * years
+    if fiscal.get("depreciation_method") == "150% DB 5y half-year":
+        remaining = 1.0
+        fractions = []
+        for life_remaining, duration in ((5, .5), (4.5, 1), (3.5, 1), (2.5, 1), (1.5, 1), (.5, .5)):
+            share = min(remaining, max(.3 * remaining, remaining / life_remaining) * duration)
+            fractions.append(share)
+            remaining -= share
     expense = fsum(line["extended"] for line in operating)
     baseline_margin = fiscal["baseline_revenue"] - (baseline_opex or 0)
 
     def schedule(revenue):
         margin = revenue - expense - baseline_margin
-        tax = max(0, margin - depreciation) * fiscal["tax"]
-        annual = margin - tax
+        annual = margin - max(0, margin - fiscal["depreciable_capital"] * fractions[0]) * fiscal["tax"]
         rows = [{"year": year, "capital": -fci / draws,
                  "working": -working if year == draws - 1 else 0,
                  "revenue": 0, "opex": 0, "depreciation": 0, "tax": 0,
                  "baseline_margin": 0, "residual": 0} for year in range(draws)]
         for year in range(draws, draws + years):
             terminal = year == draws + years - 1
+            index = year - draws
+            actual_revenue = revenue * (1 - fiscal.get("startup_months", 0) / 12) if index == 0 else revenue
+            depreciation = fiscal["depreciable_capital"] * (fractions[index] if index < len(fractions) else 0)
+            tax = max(0, actual_revenue - expense - baseline_margin - depreciation) * fiscal["tax"]
             rows.append(dict(year=year, capital=0, working=working if terminal else 0,
-                             revenue=revenue, opex=expense, depreciation=depreciation, tax=tax,
+                             revenue=actual_revenue, opex=expense, depreciation=depreciation, tax=tax,
                              baseline_margin=baseline_margin,
                              residual=fiscal["residual"] if terminal else 0))
         for row in rows:
