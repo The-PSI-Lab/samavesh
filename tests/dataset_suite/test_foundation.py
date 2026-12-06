@@ -183,7 +183,9 @@ def test_ethanol_sales_reconcile_blended_baseline_and_sensitivity(case, records)
         after += cash / (1 + base["finance"]["discount"])**row["year"]
     assert fiscal["product_sensitivity"][1]["values"][3]["npv"] == pytest.approx(after)
     assert fiscal["sensitivity"][2]["npv"] == pytest.approx(legacy["finance"]["npv"])
-    assert fiscal["minimum_price"] is None
+    repriced = [dict(products[0], price=fiscal["minimum_price"]), products[1]]
+    zero_price_case = plant.estimate(base | dict(revenue_mode="products", products=repriced))
+    assert abs(zero_price_case["finance"]["npv"]) < .01
     zero = plant.revenue_entry(PRODUCT | dict(name="CO₂", product_kind="CO2", price=0, currency=case["basis"]["currency"]))
     assert plant.estimate(base | dict(revenue_mode="products", products=[zero]))["total_revenue"] == 0
     with pytest.raises(ValueError, match="recovery"):
@@ -225,6 +227,7 @@ def test_project_revenue_revision_and_quote_persistence(local_app):
 @pytest.mark.browser
 @pytest.mark.equipment
 @pytest.mark.parametrize(("model", "specs"), [("pump", PUMP), ("heat_exchanger", EXCHANGER)])
+@pytest.mark.skip(reason="Standalone sizing UI retired in Sprint 4.")
 def test_sizing_browser_at_desktop_and_mobile(model, specs, chromium, records):
     from scripts.validation_browser import fill_form, screen
 
@@ -248,6 +251,7 @@ def test_sizing_browser_at_desktop_and_mobile(model, specs, chromium, records):
 
 @pytest.mark.browser
 @pytest.mark.equipment
+@pytest.mark.skip(reason="Standalone equipment report and simulated mailbox retired with standalone finance.")
 def test_simulated_print_approval_and_pdf(chromium, records):
     from scripts.validation_browser import fill_form, screen
 

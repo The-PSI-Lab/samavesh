@@ -70,3 +70,9 @@ Next checkpoint starts with the [owner questions](docs/00-governance/OPEN_QUESTI
 The draft is on the existing local `master` working tree. The directive recommends `docs/project-discovery` for a future review branch. Branch creation and publication await owner direction.
 
 Proposal decisions are recorded in [governance](docs/00-governance/PROJECT_GOVERNANCE.md). See the [evidence register](docs/00-governance/EVIDENCE_REGISTER.md) and [handover](docs/11-management/HANDOVER.md) for checks, limitations and pending approvals.
+
+### Sprint 4 verification update
+
+The scoped regression suite executed 206 test items. 58 passed, including three real Chrome workflows; 148 legacy web-contract items were intentionally skipped. All 21 executed subtests passed. Evidence is in validation_reports/sprint4/nonbrowser.xml and browser.xml. Both ethanol datasets completed the active project browser workflow. Reproduce with the local virtual environment and "python -m pytest tests". Dataset outputs must be directed to a new SAMAVESH_VALIDATION_OUTPUT directory to preserve historical files.
+
+The [benchmark discrepancy register](docs/08-quality/SPRINT_4_BENCHMARK.md) records the numerical differences and missing evidence. Local workbooks and narrative report are in validation_reports/sprint4. The Chapter 16 library still needs packaging, default selection, additional approved definitions, and coverage review. Production organization isolation and release approval remain open.

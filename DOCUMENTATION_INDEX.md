@@ -40,3 +40,5 @@ Document GOV-002 · v0.2 · 2026-11-29 · Second-stage review
 | Sprint 3 sizing, registry, product revenue results and Sprint 4 | [Engineering foundation handover](docs/11-management/SPRINT_3_HANDOVER.md) |
 
 Related topics are consolidated by domain. Cost and formula evidence appears once and is referenced by product and quality documents. Design guidance lives with the live audit and report specification. Begin with [PLANS](PLANS.md) for current status.
+
+Sprint 4 literature review and three-scale results are in the [benchmark reconciliation](docs/08-quality/SPRINT_4_BENCHMARK.md).

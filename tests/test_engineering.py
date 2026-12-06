@@ -57,6 +57,7 @@ class HistoricalCharacterization(unittest.TestCase):
                 self.assertEqual(npv.quantize(Decimal(".01")), Decimal(row["baseline_npv_cu"]))
 
 
+@unittest.skip("Sprint 4 retired standalone equipment finance and sizing routes; project tests cover active costing.")
 class EquipmentAcceptance(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()

@@ -39,6 +39,7 @@ def fields_for(client, case):
 
 
 @pytest.mark.parametrize("case", EQUIPMENT, ids=lambda value: value["id"])
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_equipment_backend(case, records, local_app):
     row = register(records, case, "equipment backend")
     client = local_app.test_client()
@@ -156,6 +157,7 @@ def set_listener(page, row):
 @pytest.mark.browser
 @pytest.mark.equipment
 @pytest.mark.parametrize("case", EQUIPMENT, ids=lambda value: value["id"])
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_equipment_browser(case, records, chromium):
     from scripts.validation_browser import fill_form, read_equipment, required_errors, screen
     row = register(records, case, "equipment browser")
@@ -236,6 +238,7 @@ def test_equipment_browser(case, records, chromium):
 
 @pytest.mark.browser
 @pytest.mark.equipment
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_report_without_cdn_and_print(chromium, records):
     from scripts.validation_browser import fill_form, read_equipment, screen
 
@@ -371,6 +374,7 @@ def conditional_result(records, test_id, module, expected, actual, **data):
 
 @pytest.mark.parametrize("case", [case for case in EQUIPMENT if case["country"] == "India"],
                          ids=lambda case: case["slug"])
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_tariff_recovery_and_export_conditions(case, local_app, records):
     fields = inputs(case)
     observation = report_view(local_app, case["route"], fields)
@@ -393,6 +397,7 @@ def test_tariff_recovery_and_export_conditions(case, local_app, records):
 
 
 @pytest.mark.parametrize("slug", ("kod", "adsorber", "filter", "vessel"))
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_tariff_and_hours_with_zero_and_positive_load(slug, local_app, records):
     case = next(item for item in EQUIPMENT if item["slug"] == slug and item["country"] == "India")
     fields = inputs(case) | {"utility_cost_unit": "$/kWh", "utility_cost": 4}
@@ -407,6 +412,7 @@ def test_tariff_and_hours_with_zero_and_positive_load(slug, local_app, records):
                        actual + [equivalent["opex"].utilities[0].purchase_cost], kw=[0, 10], hours=[1000, 1200])
 
 
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_valve_density_and_alternative_units(local_app, records):
     common = {"pressure_drop": 100, "pressure_drop_unit": "kPa",
               "pump_efficiency": 80, "motor_efficiency": 90, "utility_cost": 2}
@@ -422,6 +428,7 @@ def test_valve_density_and_alternative_units(local_app, records):
                        actual, flow_density_cases=list(cases))
 
 
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_greenfield_brownfield_and_duty_units(local_app, records):
     base = {"heat_duty": 10, "heat_duty_unit": "kW", "utility_cost": 2, "utility_cost_unit": "$/kWh",
             "purchase_cost": 1000, "bare_module_factor": 1, "working_capital_pct": 0,
@@ -509,6 +516,7 @@ def field_role(row, control):
 
 
 @pytest.mark.parametrize("case", [case for case in EQUIPMENT if case["country"] == "India"], ids=lambda c: c["slug"])
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_parameter_influence(case, records, local_app):
     if case.get("blocked"):
         pytest.skip(case["blocked"])
@@ -575,6 +583,7 @@ ROBUSTNESS = [
 
 @pytest.mark.parametrize(("name", "route", "changes", "status", "phrase"), ROBUSTNESS,
                          ids=[item[0] for item in ROBUSTNESS])
+@pytest.mark.skip(reason="Standalone equipment web contract retired in Sprint 4; original evidence retained at acac5bc.")
 def test_robustness(name, route, changes, status, phrase, records, local_app):
     baseline = {"heat_duty": 20, "operating_hours": 1000, "utility_cost": 2, "purchase_cost": 10000,
                 "flow_rate_unit": "m3/h", "pressure_drop_unit": "kPa",
