@@ -18,6 +18,10 @@
 {% if data.basis.basis == "brownfield" %}{{ equipment_field("baseline_kw","Baseline kW per item", "", "number", false) }}{% endif %}
 {{ equipment_field("hours_override","Override annual hours (project " ~ data.basis.hours ~ ")", "", "number", false) }}
 {{ equipment_field("tariff_override","Override electricity tariff per kWh (project " ~ (data.basis.electricity_tariff|default("unset")) ~ " " ~ data.basis.currency ~ ")", "", "number", false) }}
+{{ equipment_select("thermal_utility","Purchased thermal utility",("Steam","Fuel","Cooling water","Process water","Refrigeration")) }}
+{{ equipment_field("thermal_kw","Supplied net purchased thermal duty per item (kW)","", "number",false) }}
+{{ equipment_field("thermal_tariff_override","Equipment tariff per purchased thermal kWh (blank inherits)","", "number",false) }}
+{% if data.basis.basis == "brownfield" %}{{ equipment_field("baseline_thermal_kw","Baseline thermal duty per item (kW)","","number",false) }}{% endif %}
 {{ equipment_field("utility_source","Source of supplied electricity demand",required=false) }}
 {{ equipment_field("maintenance_per_item","Annual maintenance per item in reporting currency", "", "number", false) }}
 {{ equipment_field("conditions", "Design temperature, pressure and service") }}

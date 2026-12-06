@@ -19,4 +19,7 @@
     <button class="btn-pdf">Create project</button>
   </form>
 </section>
+<details class="panel"><summary>Import a project</summary><form method="post" action="{{ url_for('projects.import_project') }}" enctype="multipart/form-data">
+<input type="hidden" name="token" value="{{ token }}"><label>Project inputs (JSON)<input type="file" name="project_file" accept=".json" required></label><button>Import as new project</button>
+</form></details>
 {% endblock %}

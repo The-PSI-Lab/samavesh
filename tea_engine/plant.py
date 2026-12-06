@@ -10,7 +10,7 @@ PRODUCT_METHOD_VERSION = "plant-product-revenue-1"
 CAPITAL_CATEGORIES = (
     "Installation", "Piping", "Instrumentation and control", "Electrical",
     "Civil and structural", "Buildings", "Utilities and offsites",
-    "Engineering and construction", "Freight", "Applicable duties", "Other capital",
+    "Installed equipment block", "Engineering and construction", "Freight", "Applicable duties", "Other capital",
 )
 OPERATING_CATEGORIES = (
     "Raw materials", "Electricity", "Steam", "Fuel", "Cooling water", "Process water",
@@ -73,6 +73,8 @@ def design_basis(data):
         "owner": _text(data, "owner", required=False),
         "description": _text(data, "description", required=False),
         "electricity_tariff": _optional(data, "electricity_tariff"),
+        "utility_tariffs": {kind: _optional(data, kind.replace(" ", "_").lower() + "_tariff")
+                           for kind in ("Steam","Fuel","Cooling water","Process water","Refrigeration")},
         "operating_days": _optional(data, "operating_days", 366),
         "balance_reference": _text(data, "balance_reference", required=False),
         "data_status": _choice(data, "data_status", ("synthetic", "user supplied")),
@@ -92,6 +94,10 @@ def equipment_entry(data):
         "subtype": _text(data, "subtype", required=False),
         "service": _text(data, "service", required=False),
         "electrical_kw": _optional(data, "electrical_kw"),
+        "thermal_kw": _optional(data,"thermal_kw"),
+        "thermal_utility": _choice(data,"thermal_utility",("Steam","Fuel","Cooling water","Process water","Refrigeration")) if data.get("thermal_kw") not in ("",None) else None,
+        "thermal_tariff_override": _optional(data,"thermal_tariff_override"),
+        "baseline_thermal_kw": _optional(data,"baseline_thermal_kw"),
         "baseline_kw": _optional(data, "baseline_kw"),
         "hours_override": _optional(data, "hours_override", 8784),
         "tariff_override": _optional(data, "tariff_override"),
@@ -232,6 +238,20 @@ def equipment_expenses(items, basis):
                              area=item["area"], tag=tag, quantity=power * scale, quantity_unit="kWh",
                              rate=rate, baseline_quantity=None if base is None else base * scale,
                              source=item["utility_source"]))
+        if item.get("thermal_kw") is not None:
+            hours = item.get("hours_override")
+            hours = basis["hours"] if hours is None else hours
+            kind = item["thermal_utility"]
+            rate = item.get("thermal_tariff_override")
+            if rate is None:
+                rate = basis.get("utility_tariffs", {}).get(kind)
+            if rate is None or not item.get("utility_source"):
+                raise ValueError(f"{tag}: supply a purchased thermal tariff and utility source.")
+            scale = hours * item["quantity"]
+            baseline = item.get("baseline_thermal_kw")
+            rows.append(dict(line_id=f"{tag}/{kind}",category=kind,behavior="variable",area=item["area"],
+                             tag=tag,quantity=item["thermal_kw"]*scale,quantity_unit="kWh thermal",rate=rate,
+                             baseline_quantity=None if baseline is None else baseline*scale,source=item["utility_source"]))
         annual = item.get("maintenance_per_item")
         if annual is not None:
             rows.append(dict(line_id=f"{tag}/maintenance", category="Maintenance", behavior="fixed",
@@ -291,6 +311,8 @@ def estimate(project):
         keys = [line["line_id"].casefold() for line in (operating_inputs if group == "operating" else project[group])]
         if len(set(keys)) != len(keys):
             raise ValueError(f"Use each {group} scope ID once.")
+    if equipment and any(c["category"] == "Installed equipment block" for c in project["capital"]):
+        raise ValueError("Use itemized equipment or aggregate installed blocks in a given estimate.")
     capital = [dict(line, extended=line["amount"]) for line in project["capital"]]
     boundaries = {key: fsum(line["extended"] for line in equipment + capital if line["boundary"] == key)
                   for key in ("ISBL", "OSBL")}
@@ -335,7 +357,7 @@ def estimate(project):
                                total=fci + fiscal["working_capital"])
         if not brownfield and fiscal["baseline_revenue"]:
             raise ValueError("Baseline revenue requires brownfield mode.")
-        if equipment and operating and (not brownfield or baseline_opex is not None):
+        if (equipment or any(c["category"] == "Installed equipment block" for c in capital)) and operating and (not brownfield or baseline_opex is not None):
             result["finance"] = _financial(fiscal, fci, production, operating, baseline_opex, products)
     if products is not None:
         result["products"] = products
@@ -408,13 +430,16 @@ def _financial(fiscal, fci, production, operating, baseline_opex, products=None)
     break_even = (max(0, fixed) / contribution if baseline_opex is None and
                   contribution is not None and contribution > 0 else None)
     minimum_price = None
-    if production and products is None:
-        if revenue_npv(0) >= 0:
+    main_products = [row for row in (products or []) if row["kind"] == "product"]
+    sale_volume = production if products is None else (main_products[0]["sold"] if len(main_products) == 1 else 0)
+    other_revenue = revenue - main_products[0]["annual_revenue"] if products is not None and len(main_products) == 1 else 0
+    if sale_volume:
+        if revenue_npv(other_revenue) >= 0:
             minimum_price = 0.0
         else:
             lower, upper = 0.0, max(1.0, price)
             for _ in range(160):
-                if revenue_npv(upper * production) >= 0:
+                if revenue_npv(upper * sale_volume + other_revenue) >= 0:
                     break
                 upper *= 2
             else:
@@ -422,7 +447,7 @@ def _financial(fiscal, fci, production, operating, baseline_opex, products=None)
             if upper is not None:
                 for _ in range(80):
                     middle = lower + (upper - lower) / 2
-                    if revenue_npv(middle * production) < 0:
+                    if revenue_npv(middle * sale_volume + other_revenue) < 0:
                         lower = middle
                     else:
                         upper = middle

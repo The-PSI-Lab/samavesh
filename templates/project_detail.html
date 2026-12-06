@@ -4,7 +4,7 @@
 {% block content %}
 <h1>{{ data.basis.name }}</h1>
 <p>{{ data.basis.location }} · {{ data.basis.currency }} {{ data.basis.year }} · {{ data.basis.basis|capitalize }} · Revision {{ revision }}</p>
-<p><a href="{{ url_for('projects.report', project=project, revision=revision) }}">Download report</a>
+<p><a href="{{ url_for('projects.report', project=project, revision=revision) }}">Download report</a> · <a href="{{ url_for('projects.export_project', project=project,revision=revision) }}">Export inputs</a>
 {% if revision > 1 %} · <a href="{{ url_for('projects.historical_detail', project=project, revision=revision-1) }}">Previous revision</a>{% endif %}
 {% if historical %} · <a href="{{ url_for('projects.detail', project=project) }}">Latest revision</a>{% endif %}</p>
 {% include "_plant_summary.html" %}

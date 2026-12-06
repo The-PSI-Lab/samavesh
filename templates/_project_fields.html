@@ -11,6 +11,9 @@
 {{ field("owner", "Organization or owner", basis.owner|default(''), required=false) }}
 {{ field("description", "Project description", basis.description|default(''), required=false) }}
 {{ field("operating_days", "Operating days per year", basis.operating_days or '', "number", false) }}
+{% for kind in ("Steam","Fuel","Cooling water","Process water","Refrigeration") %}
+{{ field(kind|lower|replace(" ","_") ~ "_tariff",kind ~ " rate per purchased thermal kWh",basis.get("utility_tariffs",{}).get(kind) if basis.get("utility_tariffs",{}).get(kind) is number else '',"number",false) }}
+{% endfor %}
 {{ field("electricity_tariff", "Project electricity tariff per kWh in reporting currency", basis.electricity_tariff if basis.electricity_tariff is number else '', "number", false) }}
 {{ field("location", "Location", basis.location|default('')) }}
 {{ select("currency", "Estimate currency", ("INR", "USD", "EUR", "GBP", "JPY"), basis.currency|default('INR')) }}

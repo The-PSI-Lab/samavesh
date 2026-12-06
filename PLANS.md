@@ -2,6 +2,16 @@
 
 Document GOV-001 · v0.2 · 2026-11-29 · Second-stage review handover
 
+## Sprint 4 recovery checkpoint, 2026-12-06
+
+Branch feature/plant-tea-platform. Project lifecycle migration (86a31c0), project-only equipment workflow (0770d71), and immutable project-scoped correlation definitions (d9ffc03) are implemented. Current checkpoint adds project input exchange, purchased thermal utilities and three-scale literature reconciliation. The owner's untracked validation ZIP remains untouched.
+
+Reproduce with the checkout virtual environment using python -m scripts.sprint4_benchmark. Local evaluation definitions ejector.json and liquid-ring.json must be present in validation_reports/sprint4. This directory also contains project inputs, downloaded HTML reports, benchmark-results.json and track-C-10000.json. Disposable SQLite only. The two focused test modules tests/test_sprint4.py and tests/test_plant_projects.py passed 32 tests.
+
+Track A takes aggregate installed cost and residual capital from the publication. Component OPEX reconciles at all scales. MSP is 2.975, 2.357 and 2.168 USD/kg versus 3.521, 2.798 and 2.557 published. Investigate saleable kg, startup timing and depreciable scope. Track B yields 23.917 million USD installed from the base schedule versus 25.0 million reported. Larger-scale item costs are unavailable. Track C reproduces the ejector purchase at 3058.52 USD and rejects the liquid-ring driver of 1250 ft3/min above 350. A complete independent plant cost remains unavailable.
+
+Resume with full regression including real Chrome, migration of equipment datasets, source-to-input and sensitivity workbooks, Word/PDF reports, remaining default and library selection workflows, expanded data integrity and operations guidance. Check outstanding requirements against sections 24 and 28. Commercial rights, engineering approval and independent industrial data remain unresolved.
+
 ## Sprint 3 engineering sizing and costing · 2026-12-03
 
 The local feature/engineering-costing-foundation branch adds separate pump and exchanger sizing, a local quotation and capital estimate registry, and optional plant product revenue. See the [Sprint 3 handover](docs/11-management/SPRINT_3_HANDOVER.md) for implementation boundaries, evidence and Sprint 4 priorities. Cost data licensing and equipment model empirical approval remain open.

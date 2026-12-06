@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
-from tea_engine import correlations, cost_methods, plant
+from tea_engine import correlations, cost_methods, plant, project_exchange
 from tea_engine.project_store import migrate
 
 
@@ -91,6 +91,28 @@ def create_project():
     return _insert_project(dict(basis=basis, equipment=[], capital=[], operating=[], finance=None))
 
 
+@projects.post("/import")
+def import_project():
+    upload = request.files.get("project_file")
+    if upload is None:
+        abort(422, "Select a project JSON export.")
+    try:
+        data = project_exchange.unpack(json.load(upload))
+        return _insert_project(data)
+    except (KeyError, ValueError, TypeError, ArithmeticError, AttributeError) as error:
+        abort(422, f"Invalid project inputs: {error}")
+
+
+@projects.get("/<project>/revisions/<int:revision>/export")
+def export_project(project, revision):
+    with database() as connection:
+        _, data = snapshot(connection, project, revision)
+    return json.dumps(project_exchange.package(data), allow_nan=False, indent=2), 200, {
+        "Content-Type": "application/json", "Cache-Control": "no-store",
+        "Content-Disposition": f'attachment; filename="project-{project}-r{revision}.json"'
+    }
+
+
 @projects.post("/demo")
 def demo_project():
     example = Path(__file__).parent / "validation" / "synthetic_pilots.json"
@@ -101,7 +123,7 @@ def demo_project():
 
 def _insert_project(data):
     key = uuid4().hex
-    data["method_version"] = plant.METHOD_VERSION
+    data["method_version"] = "plant-tea-4.1"
     data["calculated"] = plant.estimate(data)
     with database() as connection:
         connection.execute("INSERT INTO revisions(project, revision, snapshot) VALUES (?,1,?)",
@@ -327,8 +349,7 @@ def revise(project):
                     data[group].append(entry)
             else:
                 abort(400)
-            data["method_version"] = (plant.PRODUCT_METHOD_VERSION if data.get("revenue_mode") == "products"
-                                      else plant.METHOD_VERSION)
+            data["method_version"] = "plant-tea-4.1"
             data["calculated"] = plant.estimate(data)
             connection.execute("INSERT INTO revisions(project, revision, snapshot) VALUES (?,?,?)",
                                (project, revision + 1, json.dumps(data, allow_nan=False)))
