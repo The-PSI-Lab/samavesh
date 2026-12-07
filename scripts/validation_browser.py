@@ -36,7 +36,7 @@ def field_locator(form, name):
 def fill_form(form, data):
     # Inspect each actual control once. Only visible controls on the current form can be filled.
     issues = []
-    ordered = sorted(data, key=lambda name: name != "project_basis")
+    ordered = sorted(data, key=lambda name: {"project_basis": 0, "mode": 1, "source_currency": 2}.get(name, 3))
     for name in ordered:
         value = data[name]
         if value is None or value == "":

@@ -113,6 +113,19 @@ def test_model_scope_switching_and_immutable_revision(workspace):
     assert after["calculated"]["opex"] == pytest.approx(12)
 
     assert b"360.00" in client.get(route+"/revisions/2/report").data
+    finance = dict(group="finance",token=token,revision=3,contingency=0,working_capital=0,
+                   depreciable_capital=0,construction=1,years=2,utilization=100,product_price=0,
+                   baseline_revenue=0,tax=0,discount=10,residual=0,price_basis="real")
+    assert client.post(route,data=finance).status_code == 303
+    assert client.post(route,data=dict(form,revision=4)).status_code == 303
+    with app.app_context(), database() as db:
+        _, manual = snapshot(db,project,4)
+        _, model = snapshot(db,project,5)
+    for data, capital, upkeep in ((manual,240,12),(model,360,18)):
+        actual = data["calculated"]
+        assert actual["capex"]["total"] == capital
+        assert actual["finance"]["npv"] == pytest.approx(-capital-upkeep/1.1-upkeep/1.1**2)
+
 
 def test_organization_boundaries(workspace, monkeypatch):
     import re
@@ -131,3 +144,22 @@ def test_organization_boundaries(workspace, monkeypatch):
         assert client.get(project+suffix,environ_overrides=bob).status_code == 404
     assert client.post(project,data={"token":token_b,"revision":1,"group":"archive"},environ_overrides=bob).status_code == 404
     assert client.get(project,environ_overrides=alice).status_code == 200
+
+@pytest.mark.parametrize("family",plant.EQUIPMENT_TYPES)
+def test_brownfield_utility_and_export_project(workspace,family):
+    client,token=workspace
+    pilot=json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]
+    route=client.post("/projects/",data=dict(pilot["basis"],basis="brownfield",electricity_tariff=2,token=token)).location
+    entry=dict(pilot["equipment"][0],type=family,quantity=1,electrical_kw=20,baseline_kw=100,
+               utility_source="Externally supplied purchased demand, after recovery")
+    assert client.post(route,data=dict(entry,revision=1,group="equipment",token=token)).status_code==303
+    export=dict(line_id="power-sales",category="Energy export",behavior="variable",area="Site",
+                quantity_unit="kWh",quantity=100,baseline_quantity=0,rate=3,source="Synthetic export agreement")
+    assert client.post(route,data=dict(export,revision=2,group="operating",token=token)).status_code==303
+    from plant_projects import database,snapshot
+    with app.app_context(),database() as db:
+        _,data=snapshot(db,route.split("/")[-1])
+    r=data["calculated"]
+    assert r["opex"]==39700
+    assert r["baseline_opex"]==200000
+    assert r["baseline_opex"]-r["opex"]==160300

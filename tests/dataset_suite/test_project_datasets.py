@@ -72,3 +72,29 @@ def test_all_project_equipment_forms(chromium):
             page.get_by_role("link",name="Edit "+tag,exact=True).wait_for()
         page.reload()
         assert page.get_by_role("link",name="Edit TEST-",exact=False).count()==18
+
+@pytest.mark.browser
+def test_inherited_control_reset_and_currency_change(chromium):
+    browser, url = chromium
+    with browser.new_context() as context:
+        page = context.new_page()
+        page.goto(url)
+        page.get_by_role("button",name="Open a synthetic demo project").click()
+        page.locator("#equipment-form summary").click()
+        form = page.locator("#equipment-form form")
+        hours = form.locator("[name=hours_override]")
+        inherited = hours.input_value()
+        assert inherited == "1000"
+        hours.fill("250")
+        form.get_by_role("button",name="Reset hours_override to project default").click()
+        assert hours.input_value() == inherited
+        assert form.evaluate("f => !new FormData(f).has('hours_override')")
+        form.locator("[name=mode]").select_option("user supplied")
+        amount = form.locator("[name=unit_cost]")
+        amount.fill("500")
+        currency = form.locator("[name=source_currency]")
+        currency.select_option("INR")
+        assert amount.input_value() == "500"
+        currency.select_option("USD")
+        assert amount.input_value() == ""
+        assert form.locator("[name=fx]").input_value() == ""

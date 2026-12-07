@@ -87,7 +87,10 @@
    display();
  }
  const currency = form.elements.source_currency;
+ let previousCurrency = currency.value;
  function currencyChanged() {
+   if (previousCurrency === currency.value) return;
+   previousCurrency = currency.value;
    form.elements.unit_cost.value = '';
    form.elements.fx.value = currency.value === {{ data.basis.currency|tojson }} ? 1 : '';
    form.elements.unit_cost.placeholder = 'Enter source amount in ' + currency.value;
