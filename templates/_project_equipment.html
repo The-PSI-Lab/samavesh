@@ -28,9 +28,10 @@
 {{ equipment_field("conditions", "Design temperature, pressure and service") }}
     {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied", "historical reference", "correlation"), "correlation") }}
     <fieldset id="model-inputs"><legend>Chapter 16 or approved alternative</legend>{% if not models %}<p>No installed model. Select a documented cost source to continue.</p>{% endif %}
-<label>Installed version<select name="correlation_id"><option value="">Select applicable version</option>{% for id,m in models %}<option value="{{ id }}" data-family="{{ m.family }}" data-unit="{{ m.unit }}" data-driver="{{ m.driver }}" data-min="{{ m.minimum }}" data-max="{{ m.maximum }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
+<label>Installed version<select name="correlation_id"><option value="">Select applicable version</option>{% for id,m in models %}<option value="{{ id }}" data-family="{{ m.family }}" data-subtype="{{ m.subtype }}" data-material="{{ m.material }}" data-currency="{{ m.currency }}" data-year="{{ m.year }}" data-unit="{{ m.unit }}" data-driver="{{ m.driver }}" data-min="{{ m.minimum }}" data-max="{{ m.maximum }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
 {{ field("driver_value","Supplied driver value",entry.correlation.value if entry.correlation else '',"number",false) }}
 {{ field("driver_unit","Driver unit",entry.correlation.unit if entry.correlation else '',required=false) }}
+<p id="model-basis" aria-live="polite"></p>
 </fieldset>
 {{ equipment_select("scope", "Package scope", ("purchase only", "installed package")) }}
     {{ equipment_field("scope_notes", "Included and excluded costs") }}
@@ -42,6 +43,7 @@
     {{ equipment_field("location_factor", "Documented location factor", 1, "number") }}
     {{ equipment_field("adjustment_basis", "Index, exchange rate and location references", required=false) }}
     <button class="btn-pdf">Save equipment</button>
+    <button type="button" id="model-defaults">Fill empty model specification fields</button>
     <button type="button" id="reset-currency">Use project currency for a new source amount</button>
   </form>
   <p>Correlation-based costing requires model approval and permission to use its source data.</p>
@@ -53,6 +55,7 @@
  function showMethod() {
    const model = mode.value === 'correlation';
    form.querySelector('#model-inputs').hidden = !model;
+   form.querySelector('#model-defaults').hidden = !model;
    for (const key of ['unit_cost','source','source_year','source_currency']) {
      form.elements[key].disabled = model;
      form.elements[key].closest('label').hidden = model;
@@ -113,7 +116,20 @@
    const basis = registry.selectedOptions[0]?.dataset || {};
    form.elements.driver_value.placeholder = basis.driver ? basis.driver + ' (' + basis.min + ' to ' + basis.max + ')' : '';
    form.elements.driver_unit.placeholder = basis.unit || '';
+   form.querySelector('#model-defaults').disabled = !basis.driver;
+   form.querySelector('#model-basis').textContent = basis.driver
+     ? basis.subtype + ' / ' + basis.material + ' / source ' + basis.currency + ' ' + basis.year
+     : '';
+
  }
+ form.querySelector('#model-defaults').addEventListener('click', () => {
+   const basis = registry.selectedOptions[0]?.dataset || {};
+   for (const [field, suggestion] of Object.entries({
+     subtype: basis.subtype, material: basis.material, driver_unit: basis.unit
+   })) {
+     if (suggestion && !form.elements[field].value.trim()) form.elements[field].value = suggestion;
+   }
+ });
  registry.addEventListener('change', driverHint);
  form.elements.type.addEventListener('change', () => {filterModels();driverHint();});
  filterModels();

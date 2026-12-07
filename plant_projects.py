@@ -159,8 +159,7 @@ def _insert_project(data):
                            (key, json.dumps(data, allow_nan=False)))
         library = current_app.config.get("CHAPTER16_LIBRARY")
         if library:
-            for model in json.loads(Path(library).read_text(encoding="utf8")):
-                correlations.install(connection, key, model)
+            correlations.install_library(connection, key, json.loads(Path(library).read_text(encoding="utf8")))
     return redirect(url_for("projects.detail", project=key), code=303)
 
 

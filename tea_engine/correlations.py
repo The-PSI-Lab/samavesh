@@ -7,12 +7,15 @@ from .cost_methods import CURRENCIES
 
 
 def definition(raw):
-    if set(raw) != set(("library", "version", "family", "subtype", "material", "driver", "unit",
+    if set(raw) - {"c"} != set(("library", "version", "family", "subtype", "material", "driver", "unit",
                         "currency", "year", "minimum", "maximum", "a", "b", "form", "source",
                         "reviewer", "limitations", "rights")):
         raise ValueError("Definition fields must match the documented schema exactly.")
     data = {key: plant._text(raw, key) for key in raw}
-    for key in ("a", "b"):
+    quadratic = raw["form"] == "log-quadratic"
+    if quadratic != ("c" in raw) or ("c" in raw and raw["c"] is None):
+        raise ValueError("Supply coefficient c for log-quadratic models only.")
+    for key in (("a", "b", "c") if quadratic else ("a", "b")):
         data[key] = float(raw[key])
         if not isfinite(data[key]):
             raise ValueError("Coefficients must be finite.")
@@ -21,7 +24,7 @@ def definition(raw):
     if data["minimum"] > data["maximum"]:
         raise ValueError("Invalid correlation range.")
     data["year"] = plant._integer(raw, "year", 1900, 2200)
-    for key, choices in (("form", ("log-linear", "linear")), ("rights", ("local evaluation","commercial approved")),
+    for key, choices in (("form", ("log-linear", "log-quadratic", "linear")), ("rights", ("local evaluation","commercial approved")),
                          ("currency", CURRENCIES), ("family", plant.EQUIPMENT_TYPES)):
         plant._choice(raw, key, choices)
     return data
@@ -31,6 +34,28 @@ def install(db, project, raw):
     model = definition(raw)
     db.execute("INSERT INTO correlation_versions(project,library,version,definition) VALUES(?,?,?,?)",
                (project, model["library"], model["version"], json.dumps(model, allow_nan=False)))
+
+
+def install_library(db, project, raw):
+    """Import an approved collection without replacing an existing version."""
+    if not isinstance(raw, list) or not raw or len(raw) > 500:
+        raise ValueError("Supply an array of 1 to 500 correlation definitions.")
+    if db.execute("SELECT 1 FROM project_registry WHERE id=?", (project,)).fetchone() is None:
+        raise ValueError("Project does not exist in this workspace.")
+    count = 0
+    for entry in raw:
+        model = definition(entry)
+        existing = db.execute(
+            "SELECT definition FROM correlation_versions WHERE project=? AND library=? AND version=?",
+            (project, model["library"], model["version"]),
+        ).fetchone()
+        if existing:
+            if json.loads(existing[0]) != model:
+                raise ValueError("A correlation version already exists with different contents. Assign a new version.")
+            continue
+        install(db, project, model)
+        count += 1
+    return count
 
 
 def apply(db, project, form):
@@ -43,8 +68,11 @@ def apply(db, project, form):
         if form.get(field,"").strip().casefold() != model[key].casefold():
             raise ValueError(f"Correlation requires {field} = {model[key]}.")
     value = plant._number(form, "driver_value", minimum=model["minimum"], maximum=model["maximum"])
-    amount = (exp(model["a"] + model["b"] * log(value)) if model["form"] == "log-linear"
-              else model["a"] + model["b"] * value)
+    if model["form"] == "linear":
+        amount = model["a"] + model["b"] * value
+    else:
+        log_value = log(value)
+        amount = exp(model["a"] + model["b"] * log_value + model.get("c", 0) * log_value**2)
     if not isfinite(amount) or amount <= 0:
         raise ValueError("Correlation produced an invalid purchase cost.")
     if form.get("scope") != "purchase only":

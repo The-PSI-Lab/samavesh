@@ -63,5 +63,19 @@ def install_correlation(project, model_file):
     click.echo("Installed project correlation version.")
 
 
+@app.cli.command("install-correlation-library")
+@click.argument("project")
+@click.argument("model_file", type=click.File("r", encoding="utf-8"))
+def install_correlation_library(project, model_file):
+    """Install or extend an existing project's approved correlation library."""
+    try:
+        with database() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            count = correlations.install_library(connection, project, json.load(model_file))
+    except (ValueError, TypeError, sqlite3.IntegrityError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"Installed {count} new correlation versions.")
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)

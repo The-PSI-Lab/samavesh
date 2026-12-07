@@ -80,3 +80,5 @@ The [benchmark discrepancy register](docs/08-quality/SPRINT_4_BENCHMARK.md) reco
 ## Sprint 4 completion review
 
 See [current handover](docs/11-management/SPRINT_4_HANDOVER.md). Source-based production reconciliation, 36 migrated cases, scoped organization persistence and local Chapter 16 library selection are implemented. Full regression run recorded 95 passes, 148 historical skips and 21 passing subtests. Separate all-family browser test tracked independently. Remaining work includes full assertion-level legacy parity, wider subtype fits, commercial rights and independent industrial evidence.
+
+2026-12-07 checkpoint. f7a98ef preserves the currency/browser correction and 18 brownfield utility comparisons. Existing projects now accept repeatable transactional imports of approved libraries, with conflicting versions rejected. Model selection suggests source-derived specifications only in empty fields. The core accepts log-quadratic methods with the same scope and range validation. Source-based MCL MSP remains unchanged. SI S9 tariff transcription issue documented.

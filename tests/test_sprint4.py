@@ -163,3 +163,25 @@ def test_brownfield_utility_and_export_project(workspace,family):
     assert r["opex"]==39700
     assert r["baseline_opex"]==200000
     assert r["baseline_opex"]-r["opex"]==160300
+
+def test_library_import_and_quadratic_source(workspace):
+    import math
+    from plant_projects import database
+    from tea_engine import correlations
+    client, token = workspace
+    route = client.post("/projects/demo",data={"token":token}).location
+    project = route.split("/")[-1]
+    model = dict(library="Synthetic filter", version="1", family="Filter", subtype="drum",
+                 material="steel",driver="filter area",unit="ft2",currency="INR",year=2026,
+                 minimum=10,maximum=800,a=4,b=.5,c=.1,form="log-quadratic",source="Synthetic QA",
+                 reviewer="Test",limitations="Arithmetic only",rights="local evaluation")
+    sample = json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]["equipment"][0]
+    form = dict(sample,type="Filter",subtype="drum",material="steel",driver_unit="ft2",driver_value=100,
+                scope="purchase only",correlation_id=1)
+    with app.app_context(), database() as db:
+        assert correlations.install_library(db,project,[model]) == 1
+        assert correlations.install_library(db,project,[model]) == 0
+        with pytest.raises(ValueError,match="new version"):
+            correlations.install_library(db,project,[dict(model,c=.2)])
+        expected = math.e**4 * 100**.5 * math.e**(.1*math.log(100)**2)
+        assert correlations.apply(db,project,form)["unit_cost"] == pytest.approx(expected)
