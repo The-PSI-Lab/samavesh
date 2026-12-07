@@ -185,3 +185,26 @@ def test_library_import_and_quadratic_source(workspace):
             correlations.install_library(db,project,[dict(model,c=.2)])
         expected = math.e**4 * 100**.5 * math.e**(.1*math.log(100)**2)
         assert correlations.apply(db,project,form)["unit_cost"] == pytest.approx(expected)
+
+@pytest.mark.parametrize("change", [
+    {"operating_hours":9000},
+    {"hours_override":9000},
+    {"source_currency":"XYZ"},
+    {"unit_cost":""},
+    {"electrical_kw":-1},
+    {"thermal_kw":-1},
+    {"source_currency":"USD","fx":""},
+    {"source_currency":"USD","fx":80,"adjustment_basis":""},
+    {"source_currency":"INR","fx":80,"adjustment_basis":"unneeded FX"},
+])
+def test_project_rejects_invalid_purchase_and_operating_inputs(workspace, change):
+    client,token=workspace
+    pilot=json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]
+    basis = pilot["basis"]
+    if "operating_hours" in change:
+        assert client.post("/projects/",data=dict(basis, hours=change["operating_hours"],token=token)).status_code==422
+        return
+    route=client.post("/projects/",data=dict(basis,token=token)).location
+    item=dict(pilot["equipment"][0],group="equipment",revision=1,token=token)
+    assert client.post(route,data=item | change).status_code==422
+    assert client.get(route+"/revisions/2").status_code==404

@@ -98,3 +98,32 @@ def test_inherited_control_reset_and_currency_change(chromium):
         currency.select_option("USD")
         assert amount.input_value() == ""
         assert form.locator("[name=fx]").input_value() == ""
+
+@pytest.mark.browser
+def test_model_suggestions_preserve_edited_inputs(chromium, local_app):
+    from plant_projects import database
+    from tea_engine.correlations import install
+    browser, url = chromium
+    with browser.new_context() as context:
+        page = context.new_page()
+        page.goto(url)
+        page.get_by_role("button", name="Open a synthetic demo project").click()
+        page.wait_for_url("**/projects/*")
+        project = page.url.rsplit("/", 1)[-1]
+        model = dict(library="Synthetic pump", version="1", family="Pump", subtype="rotary",
+                     material="steel", driver="Flow", unit="m3/h", currency="INR", year=2026,
+                     minimum=1, maximum=40, a=10, b=2, form="linear", source="Synthetic QA",
+                     reviewer="Test", limitations="Arithmetic only", rights="local evaluation")
+        with local_app.app_context(), database() as db:
+            install(db, project, model)
+        page.reload()
+        page.locator("#equipment-form summary").click()
+        form = page.locator("#equipment-form form")
+        form.locator("[name=type]").select_option("Pump")
+        form.locator("[name=correlation_id]").select_option(label=form.locator("[name=correlation_id] option").nth(1).inner_text())
+        form.locator("[name=material]").fill("Entered material")
+        form.get_by_role("button", name="Fill empty model specification fields").click()
+        assert form.locator("[name=subtype]").input_value() == "rotary"
+        assert form.locator("[name=driver_unit]").input_value() == "m3/h"
+        assert form.locator("[name=material]").input_value() == "Entered material"
+        assert form.locator("[name=driver_value]").input_value() == ""
