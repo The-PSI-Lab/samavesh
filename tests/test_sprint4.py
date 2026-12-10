@@ -208,3 +208,30 @@ def test_project_rejects_invalid_purchase_and_operating_inputs(workspace, change
     item=dict(pilot["equipment"][0],group="equipment",revision=1,token=token)
     assert client.post(route,data=item | change).status_code==422
     assert client.get(route+"/revisions/2").status_code==404
+
+def test_catalogue_and_conditioned_models(workspace):
+    from plant_projects import database, snapshot
+    from tea_engine.correlations import install
+    from tea_engine.equipment_catalogue import SPECIFICATIONS
+    assert set(SPECIFICATIONS) == set(plant.EQUIPMENT_TYPES)
+    client, token = workspace
+    pilot = json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]
+    route = client.post("/projects/", data=dict(pilot["basis"], token=token)).location
+    project = route.rsplit("/", 1)[-1]
+    model = dict(library="Synthetic fan",version="1",family="Fan",subtype="axial",material="steel",
+                 driver="flow",unit="m3/h",currency="INR",year=2026,minimum=2,maximum=10,
+                 a=100,b=20,form="linear",source="synthetic arithmetic",reviewer="test operator",
+                 limitations="test only",rights="local evaluation",
+                 condition={"label":"Head","unit":"in H2O","minimum":0,"maximum":4})
+    with app.app_context(), database() as db:
+        install(db,project,model)
+    form = dict(pilot["equipment"][0], type="Fan",subtype="axial",material="steel", mode="correlation",
+                correlation_id=1,driver_unit="m3/h",driver_value=4,group="equipment",token=token,revision=1)
+    assert client.post(route,data=form).status_code == 422
+    assert client.post(route,data=dict(form,condition_value=4.01)).status_code == 422
+    assert client.post(route,data=dict(form,condition_value=4)).status_code == 303
+    with app.app_context(), database() as reopened:
+        _, historical = snapshot(reopened,project,2)
+    item = historical["equipment"][0]
+    assert item["unit_cost"] == 180
+    assert item["correlation"]["condition"]["value"] == 4

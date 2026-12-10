@@ -12,6 +12,7 @@
     {{ equipment_field("quantity", "Quantity", 1, "number") }}
     {{ equipment_select("boundary", "Plant boundary", ("ISBL", "OSBL")) }}
     {{ equipment_select("sizing", "Sizing basis", ("externally calculated", "vendor specified")) }}
+    <p id="catalogue-specification" aria-live="polite"></p>
     {{ equipment_field("specification", "Size, dimensions and units") }}{{ equipment_field("material", "Material of construction") }}
     {{ equipment_field("subtype", "Equipment subtype", required=false) }}{{ equipment_field("service","Service",required=false) }}
 {{ equipment_field("electrical_kw","Supplied electrical input per item (kW)", "", "number", false) }}
@@ -28,9 +29,10 @@
 {{ equipment_field("conditions", "Design temperature, pressure and service") }}
     {{ equipment_select("mode", "Purchase or installed cost source", ("vendor quotation", "user supplied", "historical reference", "correlation"), "correlation") }}
     <fieldset id="model-inputs"><legend>Chapter 16 or approved alternative</legend>{% if not models %}<p>No installed model. Select a documented cost source to continue.</p>{% endif %}
-<label>Installed version<select name="correlation_id"><option value="">Select applicable version</option>{% for id,m in models %}<option value="{{ id }}" data-family="{{ m.family }}" data-subtype="{{ m.subtype }}" data-material="{{ m.material }}" data-currency="{{ m.currency }}" data-year="{{ m.year }}" data-unit="{{ m.unit }}" data-driver="{{ m.driver }}" data-min="{{ m.minimum }}" data-max="{{ m.maximum }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
+<label>Installed version<select name="correlation_id"><option value="">Select applicable version</option>{% for id,m in models %}<option value="{{ id }}" data-family="{{ m.family }}" data-chapter="{{ 1 if m.methodology|default("") == "Chapter 16" or m.library.startswith("Seider 4e ") else 0 }}" data-condition="{{ m.condition|default(none)|tojson|forceescape }}" data-subtype="{{ m.subtype }}" data-material="{{ m.material }}" data-currency="{{ m.currency }}" data-year="{{ m.year }}" data-unit="{{ m.unit }}" data-driver="{{ m.driver }}" data-min="{{ m.minimum }}" data-max="{{ m.maximum }}" {% if entry.correlation and entry.correlation.id == id %}selected{% endif %}>{{ m.library }} {{ m.version }} · {{ m.subtype }} · {{ m.material }} · {{ m.driver }} ({{ m.minimum }}–{{ m.maximum }} {{ m.unit }}) · {{ m.limitations }}</option>{% endfor %}</select></label>
 {{ field("driver_value","Supplied driver value",entry.correlation.value if entry.correlation else '',"number",false) }}
 {{ field("driver_unit","Driver unit",entry.correlation.unit if entry.correlation else '',required=false) }}
+<div id="model-condition" hidden>{{ field("condition_value","Supplied applicability condition",entry.correlation.condition.value if entry.correlation and entry.correlation.condition else '',"number",false) }}</div>
 <p id="model-basis" aria-live="polite"></p>
 </fieldset>
 {{ equipment_select("scope", "Package scope", ("purchase only", "installed package")) }}
@@ -105,8 +107,21 @@
      currencyChanged();
    }
  });
+ const catalogue = {{ catalogue|tojson }};
  const registry = form.elements.correlation_id;
+ const conditionBox = form.querySelector('#model-condition');
+ const conditionInput = form.elements.condition_value;
+ const normal = text => text.trim().toLowerCase();
+ function chooseChapterDefault() {
+   if (mode.value !== 'correlation' || registry.value) return;
+   const matches = [...registry.options].filter(option => !option.disabled && option.dataset.chapter === '1'
+     && normal(option.dataset.subtype) === normal(form.elements.subtype.value)
+     && normal(option.dataset.material) === normal(form.elements.material.value));
+   if (matches.length === 1) registry.value = matches[0].value;
+ }
+
  function filterModels() {
+   form.querySelector("#catalogue-specification").textContent = catalogue[form.elements.type.value] || "";
    for (const option of registry.options) {
      if (option.value) option.disabled = option.dataset.family !== form.elements.type.value;
    }
@@ -116,6 +131,12 @@
    const basis = registry.selectedOptions[0]?.dataset || {};
    form.elements.driver_value.placeholder = basis.driver ? basis.driver + ' (' + basis.min + ' to ' + basis.max + ')' : '';
    form.elements.driver_unit.placeholder = basis.unit || '';
+   if (basis.unit && !form.elements.driver_unit.value.trim()) form.elements.driver_unit.value = basis.unit;
+   const condition = basis.condition ? JSON.parse(basis.condition) : null;
+   conditionBox.hidden = mode.value !== 'correlation' || !condition;
+   conditionInput.disabled = conditionBox.hidden;
+   if (condition) conditionInput.placeholder = condition.label + ' (' + condition.minimum + ' to ' + condition.maximum + ' ' + condition.unit + ')';
+
    form.querySelector('#model-defaults').disabled = !basis.driver;
    form.querySelector('#model-basis').textContent = basis.driver
      ? basis.subtype + ' / ' + basis.material + ' / source ' + basis.currency + ' ' + basis.year
@@ -131,10 +152,12 @@
    }
  });
  registry.addEventListener('change', driverHint);
- form.elements.type.addEventListener('change', () => {filterModels();driverHint();});
+ for (const key of ['type','subtype','material']) {
+   form.elements[key].addEventListener('change', () => {filterModels();chooseChapterDefault();driverHint();});
+ }
  filterModels();
  driverHint();
- mode.addEventListener('change',showMethod);
+ mode.addEventListener('change', () => {showMethod();chooseChapterDefault();driverHint();});
  showMethod();
 })();
 </script>

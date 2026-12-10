@@ -15,6 +15,7 @@ from uuid import uuid4
 from flask import Blueprint, abort, current_app, has_request_context, redirect, render_template, request, url_for
 
 from tea_engine import correlations, cost_methods, plant, project_exchange
+from tea_engine.equipment_catalogue import SPECIFICATIONS
 from tea_engine.project_store import migrate
 
 
@@ -175,7 +176,7 @@ def _render(project, revision, data, *, historical=False, report=False, archived
             "SELECT id,definition FROM correlation_versions WHERE project=? ORDER BY library,version", (project,))]
     return render_template(
         "project_detail.html", project=project, revision=revision, data=data, result=result,
-        models=models, selected_equipment=next((e for e in data["equipment"] if e["tag"] == request.args.get("edit")), {}),
+        models=models, catalogue=SPECIFICATIONS, selected_equipment=next((e for e in data["equipment"] if e["tag"] == request.args.get("edit")), {}),
         equipment_types=plant.EQUIPMENT_TYPES, capital_categories=plant.CAPITAL_CATEGORIES,
         operating_categories=plant.OPERATING_CATEGORIES, token=token(), archived=archived, historical=historical,
         symbol=data["basis"]["currency"] + " ",

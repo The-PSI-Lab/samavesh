@@ -7,11 +7,21 @@ from .cost_methods import CURRENCIES
 
 
 def definition(raw):
-    if set(raw) - {"c"} != set(("library", "version", "family", "subtype", "material", "driver", "unit",
+    if not isinstance(raw, dict) or set(raw) - {"c", "methodology", "condition"} != set(("library", "version", "family", "subtype", "material", "driver", "unit",
                         "currency", "year", "minimum", "maximum", "a", "b", "form", "source",
                         "reviewer", "limitations", "rights")):
         raise ValueError("Definition fields must match the documented schema exactly.")
-    data = {key: plant._text(raw, key) for key in raw}
+    data = {key: plant._text(raw, key) for key in raw if key != "condition"}
+    if "methodology" in raw:
+        data["methodology"] = plant._choice(raw, "methodology", ("Chapter 16", "Custom"))
+    if "condition" in raw:
+        condition = raw["condition"]
+        if not isinstance(condition, dict) or set(condition) != {"label", "unit", "minimum", "maximum"}:
+            raise ValueError("A condition requires a label, unit and numerical range.")
+        data["condition"] = {key: plant._text(condition, key) for key in ("label", "unit")}
+        data["condition"].update((key, plant._number(condition, key)) for key in ("minimum", "maximum"))
+        if data["condition"]["minimum"] > data["condition"]["maximum"]:
+            raise ValueError("Invalid condition range.")
     quadratic = raw["form"] == "log-quadratic"
     if quadratic != ("c" in raw) or ("c" in raw and raw["c"] is None):
         raise ValueError("Supply coefficient c for log-quadratic models only.")
@@ -68,6 +78,10 @@ def apply(db, project, form):
         if form.get(field,"").strip().casefold() != model[key].casefold():
             raise ValueError(f"Correlation requires {field} = {model[key]}.")
     value = plant._number(form, "driver_value", minimum=model["minimum"], maximum=model["maximum"])
+    condition = model.get("condition")
+    observed = None
+    if condition:
+        observed = plant._number(form, "condition_value", minimum=condition["minimum"], maximum=condition["maximum"])
     if model["form"] == "linear":
         amount = model["a"] + model["b"] * value
     else:
@@ -82,4 +96,6 @@ def apply(db, project, form):
     item = plant.equipment_entry(data)
     item["correlation"] = {key: model[key] for key in ("library","version","driver","unit","reviewer","limitations","rights")}
     item["correlation"].update(id=int(form["correlation_id"]), value=value)
+    if condition:
+        item["correlation"]["condition"] = dict(condition, value=observed)
     return item
