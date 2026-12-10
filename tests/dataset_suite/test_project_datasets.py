@@ -49,6 +49,10 @@ def test_project_dataset_reconciliation(case,local_app):
     for actual,key in [(r["direct"],"Bare module cost"),(r["capex"]["fci"],"Fixed capital investment"),
                        (r["capex"]["total"],"Total capital investment"),(r["opex"],"Annual operating expenditure")]:
         assert actual == pytest.approx(expected[key])
+    rows = r["operating"]
+    assert sum(line["extended"] for line in rows if line["category"] == "Maintenance") == pytest.approx(expected["Annual maintenance"])
+    assert sum(line["extended"] for line in rows if line["category"] != "Maintenance") == pytest.approx(expected["Annual purchased utility cost"])
+    assert r["capex"]["working"] == pytest.approx(expected["Working capital"])
     assert r["finance"]["npv"] < 0
     assert client.get(route+f"/revisions/{revision}/report").status_code == 200
 
@@ -72,14 +76,24 @@ def test_all_project_equipment_forms(chromium):
             page.get_by_role("link",name="Edit "+tag,exact=True).wait_for()
         page.reload()
         assert page.get_by_role("link",name="Edit TEST-",exact=False).count()==18
+        for width in (390, 768, 1280):
+            page.set_viewport_size({"width":width,"height":900})
+            assert page.locator("main").evaluate("el => el.scrollWidth <= document.documentElement.clientWidth")
 
 @pytest.mark.browser
-def test_inherited_control_reset_and_currency_change(chromium):
+def test_inherited_control_reset_and_currency_change(chromium, local_app):
     browser, url = chromium
     with browser.new_context() as context:
         page = context.new_page()
         page.goto(url)
         page.get_by_role("button",name="Open a synthetic demo project").click()
+        page.wait_for_url("**/projects/*")
+        path = "/projects/" + page.url.rsplit("/", 1)[-1]
+        data = json.loads(Path("validation/synthetic_pilots.json").read_text("utf8"))["pilot_c"]["basis"]
+        client = local_app.test_client()
+        token = local_app.extensions["local_projects_token"]
+        assert client.post(path, data=dict(data, group="basis", revision=1, token=token, electricity_tariff=8)).status_code == 303
+        page.reload()
         page.locator("#equipment-form summary").click()
         form = page.locator("#equipment-form form")
         hours = form.locator("[name=hours_override]")
@@ -89,6 +103,13 @@ def test_inherited_control_reset_and_currency_change(chromium):
         form.get_by_role("button",name="Reset hours_override to project default").click()
         assert hours.input_value() == inherited
         assert form.evaluate("f => !new FormData(f).has('hours_override')")
+        tariff = form.locator("[name=tariff_override]")
+        assert tariff.input_value() == "8"
+        tariff.fill("0")
+        assert form.evaluate("f => new FormData(f).get('tariff_override')") == "0"
+        form.get_by_role("button",name="Reset tariff_override to project default").click()
+        assert tariff.input_value() == "8"
+        assert form.evaluate("f => !new FormData(f).has('tariff_override')")
         form.locator("[name=mode]").select_option("user supplied")
         amount = form.locator("[name=unit_cost]")
         amount.fill("500")
@@ -98,6 +119,9 @@ def test_inherited_control_reset_and_currency_change(chromium):
         currency.select_option("USD")
         assert amount.input_value() == ""
         assert form.locator("[name=fx]").input_value() == ""
+        form.get_by_role("button",name="Use project currency for a new source amount").click()
+        assert currency.input_value() == "INR"
+        assert form.locator("[name=fx]").input_value() == "1"
 
 @pytest.mark.browser
 def test_model_suggestions_preserve_edited_inputs(chromium, local_app):
@@ -110,7 +134,7 @@ def test_model_suggestions_preserve_edited_inputs(chromium, local_app):
         page.get_by_role("button", name="Open a synthetic demo project").click()
         page.wait_for_url("**/projects/*")
         project = page.url.rsplit("/", 1)[-1]
-        model = dict(library="Synthetic pump", version="1", family="Pump", subtype="rotary",
+        model = dict(library="Synthetic pump", version="1", family="Pump", subtype="rotary", methodology="Chapter 16",
                      material="steel", driver="Flow", unit="m3/h", currency="INR", year=2026,
                      minimum=1, maximum=40, a=10, b=2, form="linear", source="Synthetic QA",
                      reviewer="Test", limitations="Arithmetic only", rights="local evaluation")
@@ -120,7 +144,11 @@ def test_model_suggestions_preserve_edited_inputs(chromium, local_app):
         page.locator("#equipment-form summary").click()
         form = page.locator("#equipment-form form")
         form.locator("[name=type]").select_option("Pump")
-        form.locator("[name=correlation_id]").select_option(label=form.locator("[name=correlation_id] option").nth(1).inner_text())
+        form.locator("[name=subtype]").fill("rotary")
+        form.locator("[name=material]").fill("steel")
+        form.locator("[name=material]").blur()
+        assert form.locator("[name=correlation_id]").input_value()
+        form.locator("[name=subtype]").fill("")
         form.locator("[name=material]").fill("Entered material")
         form.get_by_role("button", name="Fill empty model specification fields").click()
         assert form.locator("[name=subtype]").input_value() == "rotary"

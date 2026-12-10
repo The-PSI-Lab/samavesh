@@ -67,7 +67,9 @@ def token():
     org = organization()
     if org is None:
         return secret
-    return hmac.new(secret.encode(), org.encode(), "sha256").hexdigest()
+    identity = request.environ["REMOTE_USER"]
+    scope = json.dumps([org, identity], separators=(",", ":")).encode()
+    return hmac.new(secret.encode(), scope, "sha256").hexdigest()
 
 
 @contextmanager

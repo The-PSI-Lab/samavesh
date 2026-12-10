@@ -121,7 +121,14 @@ def test_model_scope_switching_and_immutable_revision(workspace):
     with app.app_context(), database() as db:
         _, manual = snapshot(db,project,4)
         _, model = snapshot(db,project,5)
-    for data, capital, upkeep in ((manual,240,12),(model,360,18)):
+    with app.app_context(), database() as db:
+        install(db, project, dict(source, version="2", b=30))
+    assert client.post(route, data=dict(form, revision=5, correlation_id=2)).status_code == 303
+    with app.app_context(), database() as reopened:
+        _, revised = snapshot(reopened, project, 6)
+        assert snapshot(reopened, project, 5)[1] == model
+    assert revised["equipment"][0]["correlation"]["version"] == "2"
+    for data, capital, upkeep in ((manual,240,12),(model,360,18),(revised,440,22)):
         actual = data["calculated"]
         assert actual["capex"]["total"] == capital
         assert actual["finance"]["npv"] == pytest.approx(-capital-upkeep/1.1-upkeep/1.1**2)
@@ -130,7 +137,7 @@ def test_model_scope_switching_and_immutable_revision(workspace):
 def test_organization_boundaries(workspace, monkeypatch):
     import re
     client, _ = workspace
-    monkeypatch.setitem(app.config,"ORGANIZATION_MEMBERS",{"alice":"A","bob":"B"})
+    monkeypatch.setitem(app.config,"ORGANIZATION_MEMBERS",{"alice":"A","bob":"B","carol":"A"})
     alice = {"REMOTE_USER":"alice"}
     bob = {"REMOTE_USER":"bob"}
     assert client.get("/projects/",headers={"X-Remote-User":"alice"}).status_code == 403
@@ -138,12 +145,15 @@ def test_organization_boundaries(workspace, monkeypatch):
         page = client.get("/projects/",environ_overrides=identity)
         return re.search(rb'name="token" value="([^"]+)"',page.data)[1].decode()
     token_a, token_b = get_token(alice), get_token(bob)
-    assert token_a != token_b
+    carol = {"REMOTE_USER":"carol"}
+    assert len({token_a, token_b, get_token(carol)}) == 3
     project = client.post("/projects/demo",data={"token":token_a},environ_overrides=alice).location
     for suffix in ("","/revisions/1","/revisions/1/export","/revisions/1/report"):
         assert client.get(project+suffix,environ_overrides=bob).status_code == 404
     assert client.post(project,data={"token":token_b,"revision":1,"group":"archive"},environ_overrides=bob).status_code == 404
     assert client.get(project,environ_overrides=alice).status_code == 200
+    assert client.get(project,environ_overrides=carol).status_code == 200
+    assert client.post(project,data={"token":token_a,"revision":1,"group":"archive"},environ_overrides=carol).status_code == 400
 
 @pytest.mark.parametrize("family",plant.EQUIPMENT_TYPES)
 def test_brownfield_utility_and_export_project(workspace,family):
