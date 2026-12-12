@@ -10,3 +10,16 @@ validation_reports/
 outputs/
 .pytest_cache/
 SAMAVESH_latest.zip
+
+# Keep research sources, local configuration and saved project databases out of Git.
+/SAMAVESH_validation_latest.zip
+.env.*
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-wal
+*.db-shm

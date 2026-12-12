@@ -1,9 +1,11 @@
 """Run the published aggregate and itemized cases through the normal project import and report routes."""
 
+import argparse
 import io
 import json
 from pathlib import Path
 import tempfile
+import sys
 
 from app import app
 from plant_projects import database, snapshot
@@ -80,7 +82,7 @@ def build(case, track):
     return project
 
 
-def vacuum_screen(client):
+def vacuum_screen(client, library, output):
     from tea_engine.correlations import install
     basis = {k: v for k, v in build(SCALES[0], "A")["basis"].items() if v is not None and not isinstance(v, dict)}
     token = app.extensions["local_projects_token"]
@@ -88,7 +90,7 @@ def vacuum_screen(client):
     project = route.split("/")[-1]
     rows = []
     for name,driver,revision in (("ejector",3.2,1),("liquid-ring",1250,2)):
-        model = json.loads((OUT/(name+".json")).read_text("utf8"))
+        model = json.loads((library/(name+".json")).read_text("utf8"))
         with app.app_context(), database() as db:
             install(db,project,model)
             key = db.execute("SELECT id FROM correlation_versions WHERE project=? AND library=?",
@@ -112,23 +114,28 @@ def vacuum_screen(client):
             adjusted=None
         rows.append(dict(family=name,driver=driver,unit=model["unit"],minimum=model["minimum"],
                          maximum=model["maximum"],purchase_2017=adjusted,status=response.status_code))
-    (OUT/"track-C-10000.json").write_text(json.dumps(rows,indent=2))
-    (OUT/"track-C-10000.html").write_bytes(client.get(route+"/revisions/2/report").data)
+    (output/"track-C-10000.json").write_text(json.dumps(rows,indent=2))
+    (output/"track-C-10000.html").write_bytes(client.get(route+"/revisions/2/report").data)
 
 
-def run():
-    OUT.mkdir(exist_ok=True,parents=True)
+def run(output=None, vacuum_library=None):
+    output = OUT if output is None else output
+    library = OUT if vacuum_library is None else vacuum_library
+    output.mkdir(exist_ok=True,parents=True)
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         app.config.update(LOCAL_PROJECTS=True,PROJECT_DB=Path(tmp)/"bench.sqlite3")
         client = app.test_client()
-        vacuum_screen(client)
+        if all((library / (name + ".json")).is_file() for name in ("ejector", "liquid-ring")):
+            vacuum_screen(client, library, output)
+        else:
+            print("Track C unavailable: approved local vacuum models are required.", file=sys.stderr)
         for case in SCALES:
             for track in (("A","B") if case[0]==10000 else ("A",)):
                 project = build(case,track)
                 payload = json.dumps(project_exchange.package(project),indent=2)
                 stem = f"track-{track}-{case[0]}"
-                (OUT/(stem+".json")).write_text(payload,encoding="utf8")
+                (output/(stem+".json")).write_text(payload,encoding="utf8")
                 response = client.post("/projects/import",data=dict(token=app.extensions["local_projects_token"],
                     project_file=(io.BytesIO(payload.encode()),"inputs.json")))
                 assert response.status_code==303,response.get_data(as_text=True)
@@ -137,7 +144,7 @@ def run():
                 result=data["calculated"]
                 report=client.get(response.location+"/revisions/1/report")
                 assert report.status_code==200
-                (OUT/(stem+".html")).write_bytes(report.data)
+                (output/(stem+".html")).write_bytes(report.data)
                 kg=project["basis"]["capacity"]
                 msp=result["finance"]["minimum_price"]
                 cap=result["capex"]["total"]
@@ -147,9 +154,13 @@ def run():
                     published_installed=case[2]*1e6,tci=cap,published_tci=case[3]*1e6,opex=result["opex"],
                     published_opex=case[5]*1e6,msp=msp,published_msp=case[6],kg=kg,
                     published_block_sum=sum(case[1])*1e6, independent_npv=residual))
-    (OUT/"benchmark-results.json").write_text(json.dumps(results,indent=2),encoding="utf8")
+    (output/"benchmark-results.json").write_text(json.dumps(results,indent=2),encoding="utf8")
     print(json.dumps(results,indent=2))
 
 
 if __name__=="__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--vacuum-library", type=Path)
+    options = parser.parse_args()
+    run(options.output, options.vacuum_library)

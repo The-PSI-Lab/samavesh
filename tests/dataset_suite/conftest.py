@@ -7,11 +7,16 @@ from pathlib import Path
 import pytest
 
 from app import app
-from scripts.validation_workbooks import load_datasets
+from scripts.validation_workbooks import DATA, load_datasets
 
 
 OUTPUT = Path(os.environ.get("SAMAVESH_VALIDATION_OUTPUT", "validation_reports")).resolve()
-EQUIPMENT, PLANTS, INVENTORY = load_datasets()
+try:
+    EQUIPMENT, PLANTS, INVENTORY = load_datasets(Path(os.environ.get("SAMAVESH_VALIDATION_DATA", DATA)))
+except FileNotFoundError:
+    if os.environ.get("SAMAVESH_REQUIRE_VALIDATION_DATA") == "1":
+        raise
+    EQUIPMENT, PLANTS, INVENTORY = [], [], []
 
 
 @pytest.fixture(scope="session")

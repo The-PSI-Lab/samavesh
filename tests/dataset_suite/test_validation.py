@@ -600,6 +600,8 @@ def test_robustness(name, route, changes, status, phrase, records, local_app):
 def test_duplicate_equipment_tag_creates_one_line_in_latest_revision(records, local_app):
     client = local_app.test_client()
     token = local_app.extensions["local_projects_token"]
+    if not PLANTS:
+        pytest.skip("Local ethanol validation workbook is unavailable.")
     case = PLANTS[0]
     route = client.post("/projects/", data=case["basis"] | {"token": token}).location
     first = case["equipment"][0]

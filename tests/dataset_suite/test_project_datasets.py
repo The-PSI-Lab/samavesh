@@ -53,7 +53,31 @@ def test_project_dataset_reconciliation(case,local_app):
     assert sum(line["extended"] for line in rows if line["category"] == "Maintenance") == pytest.approx(expected["Annual maintenance"])
     assert sum(line["extended"] for line in rows if line["category"] != "Maintenance") == pytest.approx(expected["Annual purchased utility cost"])
     assert r["capex"]["working"] == pytest.approx(expected["Working capital"])
-    assert r["finance"]["npv"] < 0
+    rate = fields["discount_rate"] / 100
+    years = fields["plant_life"]
+    expected_npv = -expected["Total capital investment"] - sum(
+        expected["Annual operating expenditure"] / (1 + rate)**year for year in range(1, years + 1)
+    ) + expected["Working capital"] / (1 + rate)**years
+    assert r["finance"]["npv"] == pytest.approx(expected_npv)
+    irr = r["finance"]["irr"]
+    if expected["Working capital"] <= expected["Annual operating expenditure"]:
+        assert irr is None
+    else:
+        assert irr is not None and -1 < irr < 0
+        # Bring all cash flows to the terminal year. Near -100% IRR this avoids
+        # subtracting very large, nearly equal present values.
+        lower, upper = 0.0, 1.0
+        for _ in range(70):
+            factor = (lower + upper) / 2
+            terminal_value = expected["Working capital"] - (
+                expected["Total capital investment"] * factor**years
+                + expected["Annual operating expenditure"] * sum(factor**year for year in range(years))
+            )
+            if terminal_value > 0:
+                lower = factor
+            else:
+                upper = factor
+        assert irr == pytest.approx((lower + upper) / 2 - 1, abs=1e-9)
     assert client.get(route+f"/revisions/{revision}/report").status_code == 200
 
 @pytest.mark.browser
@@ -76,6 +100,21 @@ def test_all_project_equipment_forms(chromium):
             page.get_by_role("link",name="Edit "+tag,exact=True).wait_for()
         page.reload()
         assert page.get_by_role("link",name="Edit TEST-",exact=False).count()==18
+        project_url = page.url
+        page.get_by_role("link", name="Edit TEST-0", exact=True).click()
+        form = page.locator("#equipment-form form")
+        assert form.locator("[name=quantity]").input_value() == str(sample["quantity"])
+        form.locator("[name=quantity]").fill("3")
+        form.get_by_role("button", name="Save equipment", exact=True).click()
+        page.goto(project_url)
+        page.get_by_role("link", name="Edit TEST-0", exact=True).click()
+        assert page.locator("#equipment-form [name=quantity]").input_value() == "3"
+        page.get_by_text("Remove a line in a new revision", exact=True).click()
+        page.get_by_role("button", name="Remove equipment · TEST-0", exact=True).click()
+        assert page.get_by_role("link", name="Edit TEST-0", exact=True).count() == 0
+        page.goto(project_url)
+        assert page.get_by_role("link", name="Edit TEST-", exact=False).count() == 17
+
         for width in (390, 768, 1280):
             page.set_viewport_size({"width":width,"height":900})
             assert page.locator("main").evaluate("el => el.scrollWidth <= document.documentElement.clientWidth")
