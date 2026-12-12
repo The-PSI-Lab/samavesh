@@ -1,0 +1,35 @@
+<div class="grid-3">
+  <label class="field"><span class="field-label">Energy accounting</span>
+    <select name="energy_mode">
+      <option value="purchased">Purchased energy</option>
+      <option value="avoided">Avoided utility expenditure</option>
+      <option value="export">Energy export revenue</option>
+      <option value="included">Accounted for elsewhere</option>
+    </select>
+  </label>
+  {% if mechanical %}
+  <label class="field"><span class="field-label">Supplied power basis</span>
+    <select name="power_basis">
+      <option value="electrical">Electrical input power</option>
+      <option value="shaft">Shaft power</option>
+      {% if eq_type == 'pump' %}<option value="hydraulic">Hydraulic power</option>{% endif %}
+    </select>
+  </label>
+  {% endif %}
+  {% if mechanical or eq_type == 'valve' %}
+  <label class="field"><span class="field-label">Motor efficiency (%) for shaft or hydraulic power</span> <input name="motor_efficiency" type="number" min="0.01" max="100" step="any"></label>
+  {% endif %}
+  {% if eq_type == 'pump' %}
+  <label class="field"><span class="field-label">Pump efficiency (%) for hydraulic power</span> <input name="equipment_efficiency" type="number" min="0.01" max="100" step="any"></label>
+  {% endif %}
+  {% if eq_type == 'valve' %}
+  <label class="field"><span class="field-label">Account for valve losses separately</span>
+    <select name="allocate_valve_loss"><option value="no">No, included in the supplying pump</option><option value="yes">Yes, incremental pump duty</option></select>
+  </label>
+  {% endif %}
+  {% if eq_type == 'distillation_column' %}
+  <label class="field"><span class="field-label">Condenser utility tariff (project currency/kWh of cooling)</span> <input name="cooling_tariff" type="number" min="0" step="any"></label>
+  {% endif %}
+  <label class="field"><span class="field-label">Additional metered utility cost per unit and year</span> <input name="metered_utility_cost" type="number" min="0" step="any"></label>
+  <label class="field"><span class="field-label">Other operating cost per unit and year</span> <input name="other_equipment_opex" type="number" min="0" step="any"></label>
+</div>

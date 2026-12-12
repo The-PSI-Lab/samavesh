@@ -11,6 +11,8 @@
     <a href="{{ url_for('equipment') }}" class="back-link">&larr; Back</a>    <span class="top-title">Knock Out Drum Analysis</span>
   </nav>
   <main class="container">
+    {% if error %}<p class="panel" role="alert">{{ error }}</p>{% endif %}
+    {% if not active %}<p class="panel"><a href="{{ url_for('plant_specs') }}">Create or open a project</a> before calculating equipment costs.</p>{% endif %}
     <form action="{{ url_for('calculate_kod') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="kod">
       <div class="panel">
@@ -19,8 +21,8 @@
           <div class="field">
             <label>Vessel Volume</label>
             <div class="combo">
-              <input type="number" step="any" name="vessel_volume" required>
-              <select name="volume_unit">><option value="" disabled selected></option>
+              <input type="number" step="any" name="vessel_volume">
+              <select name="volume_unit"><option value="" disabled selected></option>
 <option value="m3">m&sup3;</option>
 <option value="L">L</option>
 <option value="gal">gal</option>
@@ -31,7 +33,7 @@
             <label>Gas Flow Rate</label>
             <div class="combo">
               <input type="number" step="any" name="gas_flow">
-              <select name="gas_flow_unit">><option value="" disabled selected></option>
+              <select name="gas_flow_unit"><option value="" disabled selected></option>
 <option value="m3/h">m&sup3;/h</option>
 <option value="kmol/hr">kmol/hr</option>
 <option value="Nm3/h">Nm&sup3;/h</option>
@@ -42,7 +44,7 @@
             <label>Liquid Flow Rate</label>
             <div class="combo">
               <input type="number" step="any" name="liquid_flow">
-              <select name="liquid_flow_unit">><option value="" disabled selected></option>
+              <select name="liquid_flow_unit"><option value="" disabled selected></option>
 <option value="m3/h">m&sup3;/h</option>
 <option value="kmol/hr">kmol/hr</option>
 <option value="L/min">L/min</option>
@@ -56,7 +58,7 @@
             <label>Design Pressure</label>
             <div class="combo">
               <input type="number" step="any" name="design_pressure">
-              <select name="pressure_unit">><option value="" disabled selected></option>
+              <select name="pressure_unit"><option value="" disabled selected></option>
 <option value="bar">bar</option>
 <option value="barg">barg</option>
 <option value="kPa">kPa</option>
@@ -73,7 +75,7 @@
             <label>Design Temp</label>
             <div class="combo">
               <input type="number" step="any" name="design_temp">
-              <select name="temp_unit">><option value="" disabled selected></option>
+              <select name="temp_unit"><option value="" disabled selected></option>
 <option value="degC">&deg;C</option>
 <option value="degF">&deg;F</option>
 <option value="R">&deg;R</option></select>
@@ -95,7 +97,7 @@
             <label>Diameter</label>
             <div class="combo">
               <input type="number" step="any" name="vessel_diameter">
-              <select name="diameter_unit">><option value="" disabled selected></option>
+              <select name="diameter_unit"><option value="" disabled selected></option>
 <option value="m">m</option>
 <option value="mm">mm</option>
 <option value="cm">cm</option>
@@ -107,7 +109,7 @@
             <label>Length / Height</label>
             <div class="combo">
               <input type="number" step="any" name="vessel_length">
-              <select name="length_unit">><option value="" disabled selected></option>
+              <select name="length_unit"><option value="" disabled selected></option>
 <option value="m">m</option>
 <option value="mm">mm</option>
 <option value="cm">cm</option>
@@ -128,22 +130,15 @@
       </div>
             <div class="panel">
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
+        {% include "equipment_fields.html" %}
         <div class="grid-3">
-          <div class="field">
-            <label>Equipment Purchase Cost ($)</label>
-            <input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000">
+          <div class="field" data-cost-basis="manual installed">
+            <label>Purchase cost per unit (project currency)</label>
+            <input type="number" step="any" name="purchase_cost" placeholder="e.g. 50000">
           </div>
-          <div class="field">
+          <div class="field" data-cost-basis="manual chapter16">
             <label>Bare Module Factor, F<sub>BM</sub></label>
             <input type="number" step="any" name="bare_module_factor">
-          </div>
-          <div class="field">
-            <label>Contingency (% of CBM)</label>
-            <input type="number" step="any" name="contingency_pct">
-          </div>
-          <div class="field">
-            <label>Working Capital (% of FCI)</label>
-            <input type="number" step="any" name="working_capital_pct">
           </div>
         </div>
       </div>
@@ -151,17 +146,17 @@
         <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Utility Cost ($/kWh)</label>
+            <label>Utility tariff (project currency per selected unit)</label>
             <div class="combo">
               <input type="number" step="any" name="utility_cost">
               <select name="utility_cost_unit"><option value="" disabled selected></option>
-<option value="$/kWh">$/kWh</option>
-<option value="$/MWh">$/MWh</option>
-<option value="$/GJ">$/GJ</option>
-<option value="$/lb steam">$/lb steam</option>
-<option value="$/gal">$/gal</option>
-<option value="$/lb">$/lb</option>
-<option value="$/kg">$/kg</option></select>
+<option value="$/kWh">per kWh</option>
+<option value="$/MWh">per MWh</option>
+<option value="$/GJ">per GJ</option>
+
+
+
+</select>
             </div>
           </div>
           <div class="field">
@@ -169,39 +164,21 @@
             <input type="number" step="any" name="operating_hours">
           </div>
           <div class="field">
-            <label>Maintenance (% of TCI)</label>
+            <label>Maintenance (% of installed cost)</label>
             <input type="number" step="any" name="maintenance_pct">
           </div>
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
-        <div class="grid-3">
-          <div class="field">
-            <label>Discount Rate (%)</label>
-            <input type="number" step="any" name="discount_rate">
-          </div>
-          <div class="field">
-            <label>Plant Life (years)</label>
-            <input type="number" step="1" name="plant_life">
-          </div>
-          <div class="field">
-            <label>Currency</label>
-            <select name="currency">
-              <option value="" disabled selected></option>
-              <option value="USD">$ USD</option>
-              <option value="INR">&#x20B9; INR</option>
-              <option value="EUR">&euro; EUR</option>
-              <option value="GBP">&pound; GBP</option>
-            </select>
-          </div>
-        </div>
+        {% include "equipment_utility_fields.html" %}
       </div>
-      <button type="submit" class="btn-run">See Results &rarr;</button>
+      <button type="submit" class="btn-run">Calculate Equipment Costs &rarr;</button>
     </form>
+    <script type="application/json" id="equipment-form-values">{{ form_values|tojson }}</script>
+    <script src="{{ url_for('static', filename='js/equipment-form.js') }}" defer></script>
     <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
       <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
-      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Final Plant Analysis &rarr;</a>
     </div>
   </main>
   <footer class="page-footer">    <small>&copy; 2026 The PSI Lab, IIT Kharagpur</small>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plant TEA | S.A.M.A.V.E.S.H.</title>
+  {% include 'report_style.html' %}
+</head>
+<body><main class="page">
+  {% include 'report_header.html' %}
+  <h1>Plant Techno-economic Analysis</h1>
+  <p class="rpt-info">{{ project.code }} · {{ project.specs.project_name }} · Saved {{ report.created_at }} UTC</p>
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Plant specifications</h2>
+    <table class="rpt">{% for key, value in project.specs.items() if value is not none and value != '' %}
+      <tr><td>{{ {'project_id': 'Project ID', 'cepei': 'CEPCI', 'usd_exchange_rate': 'Project currency per USD',
+                 'electricity_tariff': 'Electricity tariff (project currency/kWh)', 'operating_hours': 'Annual operating hours'}.get(key, key|replace('_',' ')|capitalize) }}</td><td>{{ value }}</td></tr>
+    {% endfor %}</table>
+  </section>
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Materials and products</h2>
+    {% for group in ('feedstocks', 'products') %}
+    <h3>{{ group|capitalize }}</h3>
+    <table class="rpt">
+      <tr><th>Name</th><th>Annual mass (kg)</th><th>Price ({{ project.specs.currency }}/kg)</th></tr>
+      {% for row in project.materials.get(group, []) %}
+      <tr><td>{{ row.name }}</td><td>{{ '{:,.2f}'.format(row.quantity) }}</td><td>{{ row.price }}</td></tr>
+      {% endfor %}
+    </table>
+    {% endfor %}
+  </section>
+  {% include 'plant_summary.html' %}
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Project assumptions</h2>
+    <table class="rpt">
+      {% for name, (label, default) in fields.items() %}
+      <tr><td>{{ label }}</td><td>{{ project.assumptions.get(name, default) }}</td></tr>
+      {% endfor %}
+      <tr><td>Depreciation method</td><td>{{ {'declining_150': '150% declining balance, half-year convention', 'straight_line': 'Straight-line'}[project.assumptions.get('depreciation_method', 'straight_line')] }}</td></tr>
+    </table>
+  </section>
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Annual cash flow ({{ project.specs.currency }})</h2>
+    <div style="overflow-x:auto">
+      <table class="rpt cashflow">
+        <tr>{% for label in ['Year', 'Revenue', 'OPEX', 'Avoided', 'Depreciation', 'Tax', 'Fixed capital', 'Working capital', 'Residual', 'Net cash', 'Discounted', 'Cumulative'] %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
+        {% for row in result.rows %}
+        <tr><td>{{ row.year }}</td>{% for label in ['revenue','opex','avoided','depreciation','tax','fixed_capital','working_capital','residual','cash','discounted','cumulative'] %}<td>{{ '{:,.0f}'.format(row[label]) }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Equipment schedule and specifications</h2>
+    {% for item in equipment %}
+    <h3>{{ item.tag }} · {{ item.inputs.equipment_name or item.outputs.label }} × {{ item.outputs.quantity }}</h3>
+    <p>Calculated {{ item.calculated_at }} UTC</p>
+    {% with result=item.outputs, data=item.inputs %}{% include 'equipment_cost_summary.html' %}{% endwith %}
+    {% endfor %}
+  </section>
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Method and limitations</h2>
+    <p>Where selected, equipment purchase costs use Seider et al., <em>Product and Process Design Principles</em>, fourth edition, Chapter 16. The equipment schedule states the calculation or quoted-cost basis for each item. Where used, the installation factor is supplied by the user.</p>
+    <p>Construction spending starts at year zero and is spread evenly. Working capital is funded in the last construction year and recovered at the end of operating life. Tax applies to positive operating income after scheduled depreciation, with no tax loss credits. Depreciation uses fixed capital less declared nondepreciable capital. Startup incurs full OPEX and reduces first-year sales. The first product listed is the product repriced to reach zero NPV.</p>
+  </section>
+  <div class="actions"><button class="btn" onclick="window.print()">Print / Save PDF</button></div>
+</main></body>
+</html>

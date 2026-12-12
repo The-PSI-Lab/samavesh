@@ -3,25 +3,60 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Net CapEx | S.A.M.A.V.E.S.H.</title>
+  <title>Final Plant Analysis | S.A.M.A.V.E.S.H.</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <nav class="top-bar">
-    <a href="{{ url_for('equipment') }}" class="back-link">← Equipment</a>    <span class="top-title">Net CapEx Calculation</span>
+    <a href="{{ url_for('equipment') }}" class="back-link">← Equipment</a>    <span class="top-title">Final Plant Analysis</span>
   </nav>
 
   <main class="container">
-    <h2 class="page-title">Net CapEx Calculation</h2>
-    <p class="page-subtitle">Summary of all equipment capital costs for this project</p>
-
+    <h2 class="page-title">Final Plant Analysis</h2>
+    <p class="page-subtitle">{{ active.code }} · {{ active.specs.project_name }} · {{ active.specs.currency }}</p>
+    {% if error %}<p class="panel" role="alert">{{ error }}</p>{% endif %}
+    <section class="panel">
+      <div class="panel-head"><h3>Current equipment schedule</h3></div>
+      {% if items %}
+      <ul>{% for item in items %}<li>{{ item.tag }} · {{ item.outputs.label }} × {{ item.outputs.quantity }}</li>{% endfor %}</ul>
+      <p>Known purchase cost {{ '{:,.2f}'.format(totals.purchase) }} · Installed cost {{ '{:,.2f}'.format(totals.installed) }} · Total capital {{ '{:,.2f}'.format(totals.tci) }} · Annual plant OPEX {{ '{:,.2f}'.format(totals.opex) }}</p>
+      {% else %}<p>Save equipment to begin the plant analysis.</p>{% endif %}
+      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add or edit equipment</a>
+      <a href="{{ url_for('material_balance') }}" class="btn-ghost">Edit materials and products</a>
+    </section>
+    {% if result %}
     <div class="panel">
-      <p style="color: var(--muted); text-align: center; padding: 40px 0;">
-        Equipment costs will accumulate here as you add equipment from the analysis page.
-        <br><br>
-        <a href="{{ url_for('equipment') }}" class="btn-pdf">← Add Equipment</a>
-      </p>
+      {% with project=active %}{% include 'plant_summary.html' %}{% endwith %}
+      <a class="btn-pdf" href="{{ url_for('plant_report', report_id=current.id) }}">View TEA report</a>
+      <a class="btn-ghost" href="{{ url_for('plant_report', report_id=current.id, download=1) }}">Download TEA report</a>
     </div>
+    {% elif reports %}
+    <p class="panel">Project inputs changed. Run the analysis again to update its financial results.</p>
+    {% endif %}
+    <form method="post" class="analysis-form">
+      <input type="hidden" name="project_token" value="{{ project_token }}">
+      <input type="hidden" name="project_record_id" value="{{ active.id }}">
+      <section class="panel">
+        <div class="panel-head"><h3>Plant-wide costs and financial assumptions</h3></div>
+        <p>Enter amounts in {{ active.specs.currency }}. Exclude costs already assigned to equipment.</p>
+        <div class="grid-3">
+          {% for name, (label, default) in fields.items() %}
+          <label class="field"><span class="field-label">{{ label }}</span> <input type="number" min="0" step="any" name="{{ name }}" value="{{ assumptions.get(name, default) }}"></label>
+          {% endfor %}
+          <label class="field"><span class="field-label">Depreciation method</span> <select name="depreciation_method">
+            <option value="straight_line">Straight-line</option>
+            <option value="declining_150" {% if assumptions.depreciation_method == 'declining_150' %}selected{% endif %}>150% declining balance, half-year convention</option>
+          </select></label>
+        </div>
+      </section>
+      <button class="btn-run" type="submit" {% if not items %}disabled{% endif %}>Calculate Plant TEA and Save Report</button>
+    </form>
+    {% if reports %}
+    <section class="panel">
+      <h3>Saved reports</h3>
+      <ul>{% for saved in reports %}<li><a href="{{ url_for('plant_report', report_id=saved.id) }}">Report {{ saved.id }} · {{ saved.created_at }} UTC</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
   </main>
 
   <footer class="page-footer">    <small>&copy; 2026 The PSI Lab, IIT Kharagpur</small>

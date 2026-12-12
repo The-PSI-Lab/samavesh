@@ -1,0 +1,69 @@
+<input type="hidden" name="project_token" value="{{ project_token }}">
+<input type="hidden" name="project_record_id" value="{{ active.id if active else '' }}">
+<input type="hidden" name="item_id" value="{{ form_values.get('item_id', '') }}">
+<input type="hidden" name="item_revision" value="{{ form_values.get('item_revision', '') }}">
+  <div class="grid-3">
+    <label class="field"><span class="field-label">Equipment tag</span> <input name="tag_id" required maxlength="100"></label>
+    <label class="field"><span class="field-label">Equipment name</span> <input name="equipment_name"></label>
+    <label class="field"><span class="field-label">Quantity</span> <input name="quantity" type="number" min="1" max="100000" value="1" required></label>
+    <label class="field"><span class="field-label">Cost basis</span>
+      <select name="cost_basis">
+        <option value="manual">Manual or vendor purchase cost</option>
+        <option value="installed">Manual or published installed cost</option>
+        {% if chapter_available %}<option value="chapter16">Seider Chapter 16 purchase cost</option>{% endif %}
+      </select>
+    </label>
+    <label class="field" data-cost-basis="manual installed"><span class="field-label">Manual or vendor cost source</span> <input name="cost_source" placeholder="Quote, source or estimate basis"></label>
+    <label class="field" data-cost-basis="installed"><span class="field-label">Installed cost per unit ({{ active.specs.currency if active else 'project currency' }})</span> <input name="installed_cost" type="number" min="0" step="any"></label>
+    {% if chapter_available and eq_type == 'blower' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Absolute discharge-to-inlet pressure ratio</span> <input name="compression_ratio" type="number" min="1" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'fan' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Total discharge head (inches of water)</span> <input name="total_head_in_water" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'pump' %}
+    <label class="field" data-cost-basis="chapter16" data-pump-subtype="Centrifugal (1-stage VSC, 3600 rpm)|External Gear"><span class="field-label">Motor enclosure and speed</span>
+      <select name="motor_type"><option value="">Select</option>
+        {% for speed in (3600, 1800) %}{% for enclosure in ('Open drip-proof', 'Totally enclosed fan-cooled', 'Explosion-proof') %}
+        <option>{{ enclosure }} · {{ speed }} rpm</option>
+        {% endfor %}{% endfor %}
+      </select>
+    </label>
+    <label class="field" data-cost-basis="chapter16" data-pump-subtype="External Gear"><span class="field-label">External gear pump discharge pressure (psia)</span> <input name="pump_discharge_psia" type="number" min="0" step="any"></label>
+    <label class="field" data-cost-basis="chapter16" data-pump-subtype="Single-Stage Steam-Jet Ejector|Liquid Ring Vacuum Pump"><span class="field-label">Vacuum absolute suction pressure (torr)</span> <input name="suction_torr" type="number" min="0" step="any"></label>
+    <label class="field" data-cost-basis="chapter16" data-pump-subtype="Single-Stage Steam-Jet Ejector"><span class="field-label">Ejector suction mass flow (lb/h)</span> <input name="suction_mass_lb_h" type="number" min="0" step="any"></label>
+    <label class="field" data-cost-basis="chapter16" data-pump-subtype="Liquid Ring Vacuum Pump"><span class="field-label">Liquid-ring suction flow (ACFM)</span> <input name="suction_acfm" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type in ['vessel', 'kod', 'distillation_column', 'absorber', 'adsorber'] %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Supplied shell and two heads weight (lb)</span> <input name="shell_weight_lb" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type in ['absorber', 'adsorber'] %}
+    <input type="hidden" name="shell_length_unit" value="ft">
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Tangent-to-tangent shell length (ft)</span> <input name="shell_length_ft" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'adsorber' %}
+    <input type="hidden" name="diameter_unit" value="ft">
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Vertical vessel inside diameter (ft)</span> <input name="vessel_diameter" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'absorber' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Packing material</span>
+      <select name="packing_material"><option value="">Select</option><option>Carbon Steel</option><option>Stainless Steel</option><option>Ceramic</option><option>Polypropylene</option></select>
+    </label>
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Nominal size of dumped packing (inches)</span>
+      <select name="packing_size"><option value="">Select</option>{% for size in ('1','1.5','2','3','4') %}<option>{{ size }}</option>{% endfor %}</select>
+    </label>
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Total liquid distributors and redistributors</span> <input name="distributor_count" type="number" min="1" step="1"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'distillation_column' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Tray material</span> <select name="tray_material"><option value="">Select</option><option>Carbon Steel</option><option>SS303</option><option>SS316</option></select></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'centrifuge' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Capacity (US short tons of solids/hour)</span> <input name="solids_short_ton_h" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'dryer' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Tray or drum area for the selected costing subtype (ft²)</span> <input name="dryer_area_ft2" type="number" min="0" step="any"></label>
+    {% endif %}
+    {% if chapter_available and eq_type == 'reactor' %}
+    <label class="field" data-cost-basis="chapter16"><span class="field-label">Autoclave design pressure (psig)</span> <input name="design_pressure_psig" type="number" min="0" step="any"></label>
+    {% endif %}
+  </div>

@@ -3,3 +3,9 @@ __pycache__/
 *.pyo
 .env
 venv/
+
+# Local plant data, licensed coefficients and browser runs
+/instance/
+*.sqlite3
+*.sqlite3-*
+/.pytest_cache/

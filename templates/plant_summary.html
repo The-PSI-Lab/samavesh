@@ -1,0 +1,22 @@
+<section>
+  <h3>Plant costs and operating results ({{ project.specs.currency }})</h3>
+  {% if not result.purchase_complete %}<p>Purchase totals include the records with a reported purchase amount.</p>{% endif %}
+  <table class="rpt">
+    {% for key, label in [
+        ('purchase', 'Known equipment purchase cost'), ('installed', 'Installed equipment cost'),
+        ('additional_capital', 'Additional plant capital'), ('contingency', 'Contingency'),
+        ('fixed', 'Fixed capital investment'), ('working', 'Working capital'), ('tci', 'Total capital investment'),
+        ('raw_materials', 'Annual raw materials'), ('utility', 'Annual purchased utilities'),
+        ('equipment_other', 'Other equipment OPEX'), ('labor', 'Annual plant labour'),
+        ('maintenance', 'Annual maintenance'), ('other_opex', 'Other plant OPEX'),
+        ('opex', 'Total annual OPEX'), ('avoided', 'Annual avoided expenditure'),
+        ('export_revenue', 'Annual energy export revenue'), ('revenue', 'Total annual revenue'),
+        ('surplus', 'Annual operating surplus'), ('npv', 'Net present value')] %}
+    <tr><td>{{ label }}</td><td class="r">{{ '{:,.2f}'.format(result[key]) }}</td></tr>
+    {% endfor %}
+    <tr><td>Internal rate of return</td><td class="r">{{ '{:.2%}'.format(result.irr) if result.irr is not none else 'Unavailable' }}</td></tr>
+    <tr><td>Simple payback (years)</td><td class="r">{{ '{:.2f}'.format(result.payback) if result.payback is not none else 'Unachieved' }}</td></tr>
+    <tr><td>Discounted payback (years)</td><td class="r">{{ '{:.2f}'.format(result.discounted_payback) if result.discounted_payback is not none else 'Unachieved' }}</td></tr>
+    <tr><td>Minimum selling price{% if result.msp_product %} for {{ result.msp_product }} per kg{% endif %}</td><td class="r">{{ '{:.4f}'.format(result.msp) if result.msp is not none else 'Unavailable' }}</td></tr>
+  </table>
+</section>

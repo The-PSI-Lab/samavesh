@@ -15,35 +15,56 @@
     <h2 class="page-title">Plant Specifications</h2>
     <p class="page-subtitle">Enter the basic project details before proceeding to equipment analysis</p>
 
+    {% if error %}<p role="alert" class="panel">{{ error }}</p>{% endif %}
+    {% if projects %}
+    <div class="panel"><h3>Open a saved project</h3>
+      {% for saved in projects %}
+      <form method="post" action="{{ url_for('open_project', project_id=saved.id) }}">
+        <input type="hidden" name="project_token" value="{{ project_token }}">
+        <button class="btn-ghost" type="submit">{{ saved.code }} · {{ saved.specs.project_name }}</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
     <form action="{{ url_for('plant_specs') }}" method="POST" class="analysis-form">
+      <input type="hidden" name="project_token" value="{{ project_token }}">
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">P</span><h3>Project Details</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Project ID</label>
-            <input type="text" name="project_id" placeholder="e.g. PROJ-001" required>
+            <input type="text" name="project_id" value="{{ data.get('project_id', '') }}" placeholder="e.g. PROJ-001" required>
           </div>
           <div class="field">
             <label>User Name</label>
-            <input type="text" name="user_name" placeholder="Your name" required>
+            <input type="text" name="user_name" value="{{ data.get('user_name', '') }}" placeholder="Your name" required>
           </div>
           <div class="field">
             <label>Plant Capacity</label>
-            <input type="text" name="plant_capacity" placeholder="e.g. 100 TPD">
+            <input type="text" name="plant_capacity" value="{{ data.get('plant_capacity', '') }}" placeholder="e.g. 100 TPD">
           </div>
         </div>
         <div class="grid-3">
           <div class="field">
             <label>CEPCI</label>
-            <input type="number" step="any" name="cepei" placeholder="e.g. 800.0">
+            <input type="number" step="any" name="cepei" value="{{ data.get('cepei', '') }}" placeholder="e.g. 800.0">
           </div>
           <div class="field">
             <label>Project Description (max 200 words)</label>
-            <textarea name="project_desc" rows="4" placeholder="Describe your project in up to 200 words..." onkeydown="return limitWords(this, 200)"></textarea>
+            <textarea name="project_desc" rows="4" placeholder="Describe your project in up to 200 words..." onkeydown="return limitWords(this, 200)">{{ data.get("project_desc", "") }}</textarea>
           </div>
         </div>
       </div>
 
+      <div class="panel"><div class="grid-3">
+        <label class="field"><span class="field-label">Project name</span> <input name="project_name" value="{{ data.get('project_name', '') }}"></label>
+        <label class="field"><span class="field-label">Plant location</span> <input name="plant_location" value="{{ data.get('plant_location', '') }}"></label>
+        <label class="field"><span class="field-label">Currency</span> <select name="currency">{% for code in currencies %}<option {% if data.get('currency', 'USD') == code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select></label>
+        <label class="field"><span class="field-label">Cost year</span> <input name="cost_year" type="number" min="1900" max="2200" value="{{ data.get('cost_year', '') }}" required></label>
+        <label class="field"><span class="field-label">Annual operating hours</span> <input name="operating_hours" type="number" min="0" max="8784" step="any" value="{{ data.get('operating_hours', '') }}" required></label>
+        <label class="field"><span class="field-label">Electricity tariff (project currency per kWh)</span> <input name="electricity_tariff" type="number" min="0" step="any" value="{{ data.get('electricity_tariff', '') }}"></label>
+        <label class="field"><span class="field-label">Project currency per USD for Chapter 16 costs</span> <input name="usd_exchange_rate" type="number" min="0" step="any" value="{{ data.get('usd_exchange_rate', '') }}"></label>
+      </div></div>
       <button type="submit" class="btn-run">Save & Proceed →</button>
     </form>
   </main>

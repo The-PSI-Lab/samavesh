@@ -18,6 +18,25 @@
     <h2 class="page-title">Select Equipment</h2>
     <p class="page-subtitle">Choose the equipment you want to analyze</p>
 
+    <p><a class="btn-ghost" href="{{ url_for('plant_specs') }}">Create or open a project</a></p>
+    {% if items %}
+    <div class="panel">
+      <h3>Saved equipment</h3>
+      <ul>
+      {% for item in items %}
+      <li>
+        {{ item.tag }} · {{ item.outputs.label }} × {{ item.outputs.quantity }}
+        <a href="{{ url_for('analysis', eq_type=item.kind, edit=item.id) }}">Edit</a>
+        <form style="display:inline" method="post" action="{{ url_for('remove_equipment', item_id=item.id) }}" onsubmit="return confirm('Remove this equipment from the project?')">
+          <input type="hidden" name="project_token" value="{{ project_token }}">
+          <input type="hidden" name="project_record_id" value="{{ active.id }}">
+          <button type="submit" class="btn-ghost-sm">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
     <div class="eq-grid">
       <a href="{{ url_for('analysis', eq_type='heat_exchanger') }}" class="eq-card">
         <div class="eq-icon">
@@ -223,7 +242,7 @@
     </div>
 
     <div class="action-row">
-      <a href="{{ url_for('net_capex') }}" class="btn-pdf">Proceed to Net CapEx →</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-pdf">Final Plant Analysis →</a>
     </div>
   </main>
 

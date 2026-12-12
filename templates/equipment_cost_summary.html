@@ -1,0 +1,34 @@
+<div class="rpt-section">
+  <h2 class="rpt-section-title">Equipment cost ({{ result.currency }})</h2>
+  <table class="rpt">
+    <tr><td>Purchase cost</td><td class="r">{{ '{:,.2f}'.format(result.purchase_cost) if result.purchase_cost is not none else 'Unavailable' }}</td></tr>
+    <tr><td>Installed capital contribution</td><td class="r">{{ '{:,.2f}'.format(result.installed_cost) }}</td></tr>
+    {% for key, label in [('utility_expenditure', 'Annual purchased utility expenditure'), ('maintenance', 'Annual maintenance'), ('other_opex', 'Other annual operating costs'), ('total_opex', 'Annual operating cost contribution'), ('avoided_expenditure', 'Annual avoided expenditure'), ('export_revenue', 'Annual export revenue')] %}
+    <tr><td>{{ label }}</td><td class="r">{{ '{:,.2f}'.format(result[key]) }}</td></tr>
+    {% endfor %}
+    {% for utility in result.utilities %}
+    <tr><td>{{ utility.name }} (annual kWh)</td><td class="r">{{ '{:,.2f}'.format(utility.annual_kwh) }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="rpt-section">
+  <h2 class="rpt-section-title">Calculation basis</h2>
+  <table class="rpt">
+  {% for key, value in result.metadata.items() if value is not none %}
+    {% if key == 'factors' %}
+      {% for name, factor in value.items() %}<tr><td>{{ name|replace('_', ' ')|capitalize }}</td><td>{{ '%.6g'|format(factor) }}</td></tr>{% endfor %}
+    {% else %}
+      <tr><td>{{ key|replace('_', ' ')|capitalize }}</td><td>{{ '%.6g'|format(value) if value is number else value }}</td></tr>
+    {% endif %}
+  {% endfor %}
+  </table>
+  {% for warning in result.warnings %}<p>{{ warning }}</p>{% endfor %}
+</div>
+<div class="rpt-section">
+  <h2 class="rpt-section-title">Supplied specifications</h2>
+  <table class="rpt">
+    {% for key, value in data.items() if value is not none and value != '' %}
+    <tr><td>{{ key|replace('_', ' ')|capitalize }}</td><td>{{ value }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
