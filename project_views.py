@@ -136,7 +136,7 @@ def register(app, currencies):
     def equipment_form(kind, active, data, models, error=None):
         return render_template(
             EQUIPMENT[kind][1], eq_type=kind, mechanical=kind in MECHANICAL, active=active,
-            form_values=data, chapter_available=kind in models, error=error,
+            form_values=data, chapter_available=kind in models, chapter_configured=bool(models), error=error,
         ), 400 if error else 200
 
     @app.get("/analysis/<eq_type>")

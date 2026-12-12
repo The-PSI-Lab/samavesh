@@ -1,8 +1,11 @@
+import os
+import secrets
+
 from flask import Flask, render_template, request, session
 from project_views import register
 
 app = Flask(__name__)
-app.secret_key = "samavesh-psi-lab-2026"
+app.secret_key = os.environ.get("SAMAVESH_SECRET_KEY") or secrets.token_hex(32)
 
 TEAM = [
     "Srikar Nemani",

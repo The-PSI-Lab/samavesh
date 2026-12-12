@@ -97,3 +97,19 @@ def test_no_payback_irr_or_msp_without_revenue():
 
 def test_half_year_depreciation():
     assert depreciation(1000, 5, "declining_150") == pytest.approx([150, 255, 178.5, 166.6, 166.6, 83.3])
+
+
+def test_missing_chapter_file_preserves_manual_workflow(client, tmp_path, monkeypatch):
+    monkeypatch.setitem(app.config, "CHAPTER16_DATA", str(tmp_path / "missing.json"))
+    auth = new_project(client)
+    form = client.get("/analysis/pump").data
+    assert b"requires an authorized local coefficient file" in form
+    assert b'<option value="chapter16">' not in form
+    entry = auth | dict(tag_id="P-1", save_equipment="yes")
+    assert client.post("/calculate-pump", data=entry | {"cost_basis": "chapter16"}).status_code == 400
+    response = client.post("/calculate-pump", data=entry | {
+        "cost_basis": "manual", "purchase_cost": 100, "bare_module_factor": 2, "cost_source": "Test quote",
+    })
+    assert response.status_code == 302
+    assert client.post("/net-capex", data=auth).status_code == 302
+    assert client.get("/reports/1?download=1").status_code == 200
