@@ -14,8 +14,6 @@
   </nav>
 
   <main class="container">
-    <p class="page-subtitle" style="margin-top: 80px;">For research papers with detailed specifications — full geometry with Kern-method thermal design, pressure drop and pumping power.</p>
-
     {% if error %}
     <div class="warn">{{ error }}</div>
     {% endif %}
@@ -28,7 +26,7 @@
         <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Heat Duty *</label>
+            <label>Heat Duty</label>
             <div class="combo">
               <input type="number" step="any" name="heat_duty" required>
               <select name="heat_duty_unit">
@@ -39,7 +37,7 @@
             </div>
           </div>
           <div class="field">
-            <label>HX Subtype *</label>
+            <label>HX Subtype</label>
             <select name="hx_type" required>
               {% for s in subtypes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
             </select>
@@ -53,14 +51,14 @@
           </div>
         </div>
         <div class="grid-3">
-          <div class="field"><label>Hot-fluid inlet temp (°C) *</label><input type="number" step="any" name="hot_in_C" required></div>
-          <div class="field"><label>Hot-fluid outlet temp (°C) *</label><input type="number" step="any" name="hot_out_C" required></div>
-          <div class="field"><label>Cold-fluid inlet temp (°C) *</label><input type="number" step="any" name="cold_in_C" required></div>
-          <div class="field"><label>Cold-fluid outlet temp (°C) *</label><input type="number" step="any" name="cold_out_C" required></div>
+          <div class="field"><label>Hot-fluid inlet temp (°C)</label><input type="number" step="any" name="hot_in_C" required></div>
+          <div class="field"><label>Hot-fluid outlet temp (°C)</label><input type="number" step="any" name="hot_out_C" required></div>
+          <div class="field"><label>Cold-fluid inlet temp (°C)</label><input type="number" step="any" name="cold_in_C" required></div>
+          <div class="field"><label>Cold-fluid outlet temp (°C)</label><input type="number" step="any" name="cold_out_C" required></div>
         </div>
         <div class="grid-3">
           <div class="field">
-            <label>Hot-fluid mass flow *</label>
+            <label>Hot-fluid mass flow</label>
             <div class="combo">
               <input type="number" step="any" name="hot_mdot" required>
               <select name="hot_mdot_unit">
@@ -72,7 +70,7 @@
             </div>
           </div>
           <div class="field">
-            <label>Cold-fluid mass flow *</label>
+            <label>Cold-fluid mass flow</label>
             <div class="combo">
               <input type="number" step="any" name="cold_mdot" required>
               <select name="cold_mdot_unit">
@@ -83,14 +81,14 @@
               </select>
             </div>
           </div>
-          <div class="field"><label>Operating pressure (bar) *</label><input type="number" step="any" name="operating_pressure" required placeholder="e.g. 10"></div>
-          <div class="field"><label>Operating temperature (°C) *</label><input type="number" step="any" name="operating_temp" required placeholder="e.g. 80"></div>
+          <div class="field"><label>Operating pressure (bar)</label><input type="number" step="any" name="operating_pressure" required placeholder="e.g. 10"></div>
+          <div class="field"><label>Operating temperature (°C)</label><input type="number" step="any" name="operating_temp" required placeholder="e.g. 80"></div>
         </div>
         <div class="grid-3">
-          <div class="field"><label>Hot cp (kJ/kg·K) *</label><input type="number" step="any" name="cp_hot" value="4.18" required></div>
-          <div class="field"><label>Cold cp (kJ/kg·K) *</label><input type="number" step="any" name="cp_cold" value="4.18" required></div>
-          <div class="field"><label>Hot density ρ (kg/m³) *</label><input type="number" step="any" name="rho_hot" value="1000" required></div>
-          <div class="field"><label>Cold density ρ (kg/m³) *</label><input type="number" step="any" name="rho_cold" value="1000" required></div>
+          <div class="field"><label>Hot cp (kJ/kg·K)</label><input type="number" step="any" name="cp_hot" value="4.18" required></div>
+          <div class="field"><label>Cold cp (kJ/kg·K)</label><input type="number" step="any" name="cp_cold" value="4.18" required></div>
+          <div class="field"><label>Hot density ρ (kg/m³)</label><input type="number" step="any" name="rho_hot" value="1000" required></div>
+          <div class="field"><label>Cold density ρ (kg/m³)</label><input type="number" step="any" name="rho_cold" value="1000" required></div>
           <div class="field"><label>Hot viscosity μ (cP)</label><input type="number" step="any" name="mu_hot" value="1.0"></div>
           <div class="field"><label>Cold viscosity μ (cP)</label><input type="number" step="any" name="mu_cold" value="1.0"></div>
           <div class="field"><label>Hot conductivity k (W/m·K)</label><input type="number" step="any" name="k_hot" value="0.6"></div>
@@ -115,25 +113,25 @@
             <label>Overall U override (optional, W/m²K)</label>
             <input type="number" step="any" name="u_value" placeholder="Kern-calculated">
           </div>
-          <div class="field"><label>Shell Inside Diameter *</label>
+          <div class="field"><label>Shell Inside Diameter</label>
             <div class="combo"><input type="number" step="any" name="shell_id" required>
               <select name="shell_id_unit"><option value="m" selected>m</option><option value="mm">mm</option></select></div>
           </div>
-          <div class="field"><label>Tube Length *</label>
+          <div class="field"><label>Tube Length</label>
             <div class="combo"><input type="number" step="any" name="tube_length" required>
               <select name="tube_length_unit"><option value="m" selected>m</option><option value="mm">mm</option></select></div>
           </div>
-          <div class="field"><label>No. of Tubes *</label><input type="number" step="1" name="num_tubes" required></div>
-          <div class="field"><label>Tube Outside Diameter *</label>
+          <div class="field"><label>No. of Tubes</label><input type="number" step="1" name="num_tubes" required></div>
+          <div class="field"><label>Tube Outside Diameter</label>
             <div class="combo"><input type="number" step="any" name="tube_od" required>
               <select name="tube_od_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
           </div>
-          <div class="field"><label>Tube Inside Diameter *</label>
+          <div class="field"><label>Tube Inside Diameter</label>
             <div class="combo"><input type="number" step="any" name="tube_id" required>
               <select name="tube_id_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
           </div>
-          <div class="field"><label>Number of Tube Passes *</label><input type="number" step="1" name="num_passes" value="2" required></div>
-          <div class="field"><label>Tube Pitch *</label>
+          <div class="field"><label>Number of Tube Passes</label><input type="number" step="1" name="num_passes" value="2" required></div>
+          <div class="field"><label>Tube Pitch</label>
             <div class="combo"><input type="number" step="any" name="tube_pitch" required>
               <select name="tube_pitch_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
           </div>
@@ -142,31 +140,31 @@
               <option>Triangular (30°)</option><option>Triangular (60°)</option><option>Square (90°)</option>
             </select>
           </div>
-          <div class="field"><label>Baffle Spacing *</label>
+          <div class="field"><label>Baffle Spacing</label>
             <div class="combo"><input type="number" step="any" name="baffle_spacing" required>
               <select name="baffle_spacing_unit"><option value="mm" selected>mm</option><option value="m">m</option></select></div>
           </div>
           <div class="field"><label>Baffle Cut (%)</label><input type="number" step="any" name="baffle_cut" placeholder="25"></div>
           <div class="field"><label>Fouling Resistance (m²K/W)</label><input type="number" step="any" name="fouling_resistance" value="0.0002"></div>
           <div class="field"><label>Wall conductivity k (W/m·K)</label><input type="number" step="any" name="k_wall" value="45"></div>
-          <div class="field"><label>Shell Material *</label>
+          <div class="field"><label>Shell Material</label>
             <select name="shell_material" required>
               <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
             </select>
           </div>
-          <div class="field"><label>Tube Material *</label>
+          <div class="field"><label>Tube Material</label>
             <select name="tube_material" required>
               <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
             </select>
           </div>
-          <div class="field"><label>Design Pressure *</label>
+          <div class="field"><label>Design Pressure</label>
             <div class="combo"><input type="number" step="any" name="design_pressure" required>
               <select name="pressure_unit">
                 <option value="bar" selected>bar</option><option value="barg">barg</option>
                 <option value="kPa">kPa</option><option value="MPa">MPa</option><option value="psi">psi</option>
               </select></div>
           </div>
-          <div class="field"><label>Design Temperature *</label>
+          <div class="field"><label>Design Temperature</label>
             <div class="combo"><input type="number" step="any" name="design_temp" required>
               <select name="temp_unit">
                 <option value="degC" selected>°C</option><option value="degF">°F</option><option value="K">K</option>

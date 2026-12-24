@@ -14,8 +14,6 @@
   </nav>
 
   <main class="container">
-    <p class="page-subtitle" style="margin-top: 80px;">For research papers with limited information — costs are estimated without knowing every equipment dimension.</p>
-
     {% if error %}
     <div class="warn">{{ error }}</div>
     {% endif %}
@@ -28,7 +26,7 @@
         <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Heat Duty *</label>
+            <label>Heat Duty</label>
             <div class="combo">
               <input type="number" step="any" name="heat_duty" required>
               <select name="heat_duty_unit">
@@ -39,13 +37,13 @@
             </div>
           </div>
           <div class="field">
-            <label>Heat Exchanger Subtype *</label>
+            <label>Heat Exchanger Subtype</label>
             <select name="hx_type" required>
               {% for s in subtypes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
             </select>
           </div>
           <div class="field">
-            <label>Utility Type *</label>
+            <label>Utility Type</label>
             <select name="utility_type" required>
               <option value="" disabled selected>Select…</option>
               <option>Steam</option><option>Cooling Water</option>
@@ -56,19 +54,19 @@
         </div>
         <div class="grid-3">
           <div class="field">
-            <label>Hot-fluid inlet temperature (°C) *</label>
+            <label>Hot-fluid inlet temperature (°C)</label>
             <input type="number" step="any" name="hot_in_C" required>
           </div>
           <div class="field">
-            <label>Hot-fluid outlet temperature (°C) *</label>
+            <label>Hot-fluid outlet temperature (°C)</label>
             <input type="number" step="any" name="hot_out_C" required>
           </div>
           <div class="field">
-            <label>Cold-fluid inlet temperature (°C) *</label>
+            <label>Cold-fluid inlet temperature (°C)</label>
             <input type="number" step="any" name="cold_in_C" required>
           </div>
           <div class="field">
-            <label>Cold-fluid outlet temperature (°C) *</label>
+            <label>Cold-fluid outlet temperature (°C)</label>
             <input type="number" step="any" name="cold_out_C" required>
           </div>
           <div class="field">
@@ -80,9 +78,6 @@
 
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">B</span><h3>Preliminary Equipment Information</h3></div>
-        <p style="font-size:0.8rem;color:var(--fg-muted);margin-bottom:14px;">
-          Area is calculated from A = Q / (U × F × ΔT_lm) unless you provide it. Leave U blank to use a reference value for the subtype.
-        </p>
         <div class="grid-3">
           <div class="field">
             <label>Heat Transfer Area (optional)</label>
@@ -132,9 +127,6 @@
 
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
-        <p style="font-size:0.8rem;color:var(--fg-muted);margin-bottom:14px;">
-          Leave purchase cost blank to auto-estimate it from the area-based cost correlation.
-        </p>
         <div class="grid-3">
           <div class="field">
             <label>Equipment Purchase Cost ($)</label>
