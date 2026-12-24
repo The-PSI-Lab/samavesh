@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HX Minimum Data | Simple Cost Estimation | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="top-bar">
+    <a href="{{ url_for('analysis', eq_type='heat_exchanger') }}" class="back-link">← Heat Exchanger</a>
+    <span class="top-title">Heat Exchanger — Minimum Data (Simple Cost Estimation)</span>
+  </nav>
+
+  <main class="container">
+    <p class="page-subtitle" style="margin-top: 80px;">For research papers with limited information — costs are estimated without knowing every equipment dimension.</p>
+
+    {% if error %}
+    <div class="warn">{{ error }}</div>
+    {% endif %}
+
+    <form action="{{ url_for('calculate_hx_minimum') }}" method="POST" class="analysis-form">
+      <input type="hidden" name="equipment" value="heat_exchanger">
+      <input type="hidden" name="tag_id" value="HX-MIN">
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Heat Duty *</label>
+            <div class="combo">
+              <input type="number" step="any" name="heat_duty" required>
+              <select name="heat_duty_unit">
+                <option value="kW" selected>kW</option>
+                <option value="MW">MW</option>
+                <option value="Btu/hr">Btu/hr</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Heat Exchanger Subtype *</label>
+            <select name="hx_type" required>
+              {% for s in subtypes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Utility Type *</label>
+            <select name="utility_type" required>
+              <option value="" disabled selected>Select…</option>
+              <option>Steam</option><option>Cooling Water</option>
+              <option>Electricity</option><option>Hot Oil</option>
+              <option>Refrigeration</option><option>Natural Gas</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Hot-fluid inlet temperature (°C) *</label>
+            <input type="number" step="any" name="hot_in_C" required>
+          </div>
+          <div class="field">
+            <label>Hot-fluid outlet temperature (°C) *</label>
+            <input type="number" step="any" name="hot_out_C" required>
+          </div>
+          <div class="field">
+            <label>Cold-fluid inlet temperature (°C) *</label>
+            <input type="number" step="any" name="cold_in_C" required>
+          </div>
+          <div class="field">
+            <label>Cold-fluid outlet temperature (°C) *</label>
+            <input type="number" step="any" name="cold_out_C" required>
+          </div>
+          <div class="field">
+            <label>Plant Capacity (optional)</label>
+            <input type="number" step="any" name="plant_capacity" placeholder="tonnes/day">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">B</span><h3>Preliminary Equipment Information</h3></div>
+        <p style="font-size:0.8rem;color:var(--fg-muted);margin-bottom:14px;">
+          Area is calculated from A = Q / (U × F × ΔT_lm) unless you provide it. Leave U blank to use a reference value for the subtype.
+        </p>
+        <div class="grid-3">
+          <div class="field">
+            <label>Heat Transfer Area (optional)</label>
+            <div class="combo">
+              <input type="number" step="any" name="area" placeholder="auto">
+              <select name="area_unit">
+                <option value="m2" selected>m²</option>
+                <option value="ft2">ft²</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Overall U (W/m²K, optional)</label>
+            <input type="number" step="any" name="u_value" placeholder="reference value">
+          </div>
+          <div class="field">
+            <label>LMTD correction factor F (optional)</label>
+            <input type="number" step="any" name="f_factor" placeholder="1.0">
+          </div>
+          <div class="field">
+            <label>Shell Material</label>
+            <select name="shell_material">
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tube Material</label>
+            <select name="tube_material">
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Design Pressure (optional)</label>
+            <div class="combo">
+              <input type="number" step="any" name="design_pressure">
+              <select name="pressure_unit">
+                <option value="bar" selected>bar</option>
+                <option value="barg">barg</option>
+                <option value="kPa">kPa</option>
+                <option value="MPa">MPa</option>
+                <option value="psi">psi</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
+        <p style="font-size:0.8rem;color:var(--fg-muted);margin-bottom:14px;">
+          Leave purchase cost blank to auto-estimate it from the area-based cost correlation.
+        </p>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Purchase Cost ($)</label>
+            <input type="number" step="any" name="purchase_cost" placeholder="auto-estimate">
+          </div>
+          <div class="field">
+            <label>Bare Module Factor, F<sub>BM</sub></label>
+            <input type="number" step="any" name="bare_module_factor" value="3.291">
+          </div>
+          <div class="field">
+            <label>Contingency (% of CBM)</label>
+            <input type="number" step="any" name="contingency_pct" value="18">
+          </div>
+          <div class="field">
+            <label>Working Capital (% of FCI)</label>
+            <input type="number" step="any" name="working_capital_pct" value="15">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Utility Cost ($/kWh)</label>
+            <div class="combo">
+              <input type="number" step="any" name="utility_cost">
+              <select name="utility_cost_unit">
+                <option value="$/kWh" selected>$/kWh</option>
+                <option value="$/MWh">$/MWh</option>
+                <option value="$/GJ">$/GJ</option>
+                <option value="$/lb steam">$/lb steam</option>
+                <option value="$/gal">$/gal</option>
+                <option value="$/lb">$/lb</option>
+                <option value="$/kg">$/kg</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Operating Hours (h/yr)</label>
+            <input type="number" step="any" name="operating_hours" value="8000">
+          </div>
+          <div class="field">
+            <label>Maintenance (% of TCI)</label>
+            <input type="number" step="any" name="maintenance_pct" value="5">
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Discount Rate (%)</label>
+            <input type="number" step="any" name="discount_rate" value="10">
+          </div>
+          <div class="field">
+            <label>Plant Life (years)</label>
+            <input type="number" step="1" name="plant_life" value="15">
+          </div>
+          <div class="field">
+            <label>Currency</label>
+            <select name="currency">
+              <option value="USD" selected>$ USD</option>
+              <option value="INR">&#x20B9; INR</option>
+              <option value="EUR">&euro; EUR</option>
+              <option value="GBP">&pound; GBP</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-run">See Results &rarr;</button>
+    </form>
+
+    <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
+    </div>
+  </main>
+
+  <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

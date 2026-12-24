@@ -78,6 +78,19 @@ def flow_rate_to_m3_s(value, unit):
     return float(value) * FLOW_RATE_TO_M3_S[unit]
 
 
+MASS_FLOW_TO_KG_S = {
+    "kg/s": 1.0,
+    "kg/h": 1.0 / 3600.0,
+    "t/h": 1000.0 / 3600.0,
+    "lb/h": 0.45359237 / 3600.0,
+    "lb/s": 0.45359237,
+}
+
+
+def mass_flow_to_kg_s(value, unit):
+    return float(value) * MASS_FLOW_TO_KG_S[unit]
+
+
 def to_kelvin(value, unit):
     value = float(value)
     # Normalize unit: remove degree symbol, spaces, entity codes

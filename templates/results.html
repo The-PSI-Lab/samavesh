@@ -149,6 +149,23 @@
     </div>
   </div>
 
+  {% if design_checks %}
+  <!-- 7. DESIGN CHECKS -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">7. {{ design_checks.title }}</div>
+    <table class="rpt">
+      {% for label, value in design_checks.rows %}
+      <tr><td class="l">{{ label }}</td><td class="r" style="font-weight:500;text-align:left;">{{ value }}</td></tr>
+      {% endfor %}
+    </table>
+    {% if design_checks.warnings %}
+    <div class="rpt-info" style="margin-top:10px;">
+      {% for w in design_checks.warnings %}<div class="row"><span>{{ w }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
   <!-- ACTIONS -->
   <div class="actions">
     <button onclick="showPrintModal()" class="btn">PDF / Print</button>

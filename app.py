@@ -1,6 +1,9 @@
+import math
+
 from flask import Flask, render_template, request, session
 from tea_engine import (
     units,
+    hx,
     compute_capex,
     compute_opex,
     build_cashflow,
@@ -91,6 +94,8 @@ def equipment():
 
 @app.route("/analysis/<eq_type>")
 def analysis(eq_type):
+    if eq_type == "heat_exchanger":
+        return render_template("hx_mode.html")
     template_map = {
         "distillation_column": "analysis_distillation.html",
         "pump": "analysis_pump.html",
@@ -112,6 +117,276 @@ def analysis(eq_type):
     }
     tmpl = template_map.get(eq_type, "analysis.html")
     return render_template(tmpl, eq_type=eq_type)
+
+
+@app.route("/hx/minimum")
+def hx_minimum():
+    return render_template("hx_minimum.html", subtypes=hx.HX_SUBTYPES)
+
+
+@app.route("/hx/maximum")
+def hx_maximum():
+    return render_template("hx_maximum.html", subtypes=hx.HX_SUBTYPES)
+
+
+def _hx_financial():
+    currency = request.form.get("currency", "USD")
+    return {
+        "bare_module_factor": _num("bare_module_factor", 3.291),
+        "contingency_fraction": _pct("contingency_pct", 18.0),
+        "working_capital_fraction": _pct("working_capital_pct", 15.0),
+        "maintenance_fraction": _pct("maintenance_pct", 5.0),
+        "plant_life": _int("plant_life", 15),
+        "discount_rate": _pct("discount_rate", 10.0),
+        "operating_hours": _num("operating_hours", 8000.0),
+        "utility_cost_per_kwh": units.utility_cost_to_per_kwh(
+            _num("utility_cost"), request.form.get("utility_cost_unit", "$/kWh")),
+        "currency": currency,
+        "symbol": CURRENCY_SYMBOLS.get(currency, "$"),
+    }
+
+
+def _hx_purchase_cost(area_m2, hx_type):
+    """Return (cost, description). A user-entered purchase cost wins;
+    otherwise the area-based correlation with auto material/pressure
+    correction factors."""
+    manual = _num("purchase_cost", 0.0)
+    if manual > 0:
+        return manual, "user-provided purchase cost"
+
+    mat_corr = (hx.material_factor(request.form.get("shell_material", "Carbon Steel"))
+                + hx.material_factor(request.form.get("tube_material", "Carbon Steel"))) / 2.0
+
+    p_raw = _num("design_pressure", 0.0)
+    p_bar = (units.to_pascal(p_raw, request.form.get("pressure_unit", "bar")) / 1.0e5
+             if p_raw else 0.0)
+    press_corr = 1.0 + 0.001 * max(0.0, p_bar - 5.0)
+
+    cost = hx.estimate_purchase_cost(area_m2, hx_type, mat_corr, press_corr)
+    return cost, f"correlation ({hx_type}) × material {mat_corr:.2f} × pressure {press_corr:.2f}"
+
+
+@app.route("/calculate-hx-minimum", methods=["POST"])
+def calculate_hx_minimum():
+    try:
+        heat_duty_kw = units.watts_to_kw(
+            units.to_watts(_num("heat_duty"), request.form.get("heat_duty_unit", "kW")))
+        hx_type = request.form.get("hx_type", "Shell and Tube")
+
+        th_in = _num("hot_in_C") + 273.15
+        th_out = _num("hot_out_C") + 273.15
+        tc_in = _num("cold_in_C") + 273.15
+        tc_out = _num("cold_out_C") + 273.15
+        dt1 = th_in - tc_out
+        dt2 = th_out - tc_in
+        dtlm = hx.lmtd(dt1, dt2)
+
+        f_factor = _num("f_factor", 1.0) or 1.0
+        u_value = _num("u_value", 0.0)
+        if u_value <= 0:
+            u_value = hx.U_DEFAULT_W_M2K.get(hx_type, 800.0)
+
+        area = units.to_m2(_num("area", 0.0), request.form.get("area_unit", "m2"))
+        area_source = "user-provided"
+        if area <= 0:
+            area = hx.required_area(heat_duty_kw, u_value, f_factor, dtlm)
+            area_source = "calculated"
+
+        purchase_cost, cost_basis = _hx_purchase_cost(area, hx_type)
+
+        fin = _hx_financial()
+        shell_material = request.form.get("shell_material", "Carbon Steel")
+        tube_material = request.form.get("tube_material", "Carbon Steel")
+        design_checks = {
+            "title": "Preliminary Thermal Estimates",
+            "rows": [
+                ("Heat duty", f"{heat_duty_kw:,.1f} kW"),
+                ("Terminal ΔT (hot-in/cold-out)", f"{dt1 - 273.15:.1f} °C"),
+                ("Terminal ΔT (hot-out/cold-in)", f"{dt2 - 273.15:.1f} °C"),
+                ("LMTD (countercurrent)", f"{dtlm:.2f} K"),
+                ("Correction factor F", f"{f_factor:.3f}"),
+                ("Overall U used", f"{u_value:,.0f} W/m²K"),
+                ("Required area", f"{area:,.2f} m² ({area_source})"),
+                ("Purchase cost basis", cost_basis),
+            ],
+            "warnings": [],
+        }
+
+        si_dict = {
+            "heat_duty_kw": heat_duty_kw, "area_m2": area,
+            "shell_id_m": 0, "tube_length_m": 0, "tube_od_m": 0,
+            "num_tubes": 0, "pressure_pa": 0, "temp_k": th_in,
+        }
+        return _run_tea(
+            heat_duty_kw, purchase_cost, fin["bare_module_factor"],
+            fin["contingency_fraction"], fin["working_capital_fraction"],
+            fin["maintenance_fraction"], fin["plant_life"], fin["discount_rate"],
+            fin["operating_hours"], fin["utility_cost_per_kwh"],
+            fin["currency"], fin["symbol"], hx_type,
+            shell_material, tube_material, si_dict,
+            design_checks=design_checks,
+        )
+    except (ValueError, ZeroDivisionError) as e:
+        return render_template("hx_minimum.html", subtypes=hx.HX_SUBTYPES,
+                               error=str(e)), 400
+
+
+@app.route("/calculate-hx-maximum", methods=["POST"])
+def calculate_hx_maximum():
+    try:
+        heat_duty_kw = units.watts_to_kw(
+            units.to_watts(_num("heat_duty"), request.form.get("heat_duty_unit", "kW")))
+        hx_type = request.form.get("hx_type", "Shell and Tube")
+
+        th_in = _num("hot_in_C") + 273.15
+        th_out = _num("hot_out_C") + 273.15
+        tc_in = _num("cold_in_C") + 273.15
+        tc_out = _num("cold_out_C") + 273.15
+        dt1 = th_in - tc_out
+        dt2 = th_out - tc_in
+        dtlm = hx.lmtd(dt1, dt2)
+        f_factor = 1.0
+
+        m_hot = units.mass_flow_to_kg_s(_num("hot_mdot", 0.0), request.form.get("hot_mdot_unit", "kg/h"))
+        m_cold = units.mass_flow_to_kg_s(_num("cold_mdot", 0.0), request.form.get("cold_mdot_unit", "kg/h"))
+
+        props = {
+            "hot": {
+                "m": m_hot,
+                "rho": _num("rho_hot", 1000.0),
+                "cp": _num("cp_hot", 4.18) * 1000.0,
+                "mu": _num("mu_hot", 1.0) * 0.001,
+                "k": _num("k_hot", 0.6),
+            },
+            "cold": {
+                "m": m_cold,
+                "rho": _num("rho_cold", 1000.0),
+                "cp": _num("cp_cold", 4.18) * 1000.0,
+                "mu": _num("mu_cold", 1.0) * 0.001,
+                "k": _num("k_cold", 0.6),
+            },
+        }
+
+        area_m2 = units.to_m2(_num("area", 0.0), request.form.get("area_unit", "m2"))
+        shell_id_m = units.to_metres(_num("shell_id", 0.0), request.form.get("shell_id_unit", "m"))
+        tube_length_m = units.to_metres(_num("tube_length", 0.0), request.form.get("tube_length_unit", "m"))
+        tube_od_m = units.to_metres(_num("tube_od", 0.0), request.form.get("tube_od_unit", "mm"))
+        tube_id_m = units.to_metres(_num("tube_id", 0.0), request.form.get("tube_id_unit", "mm"))
+        num_tubes = _int("num_tubes")
+        n_passes = max(_int("num_passes", 1), 1)
+        tube_pitch_m = units.to_metres(_num("tube_pitch", 0.0), request.form.get("tube_pitch_unit", "mm"))
+        baffle_spacing_m = units.to_metres(_num("baffle_spacing", 0.0), request.form.get("baffle_spacing_unit", "mm"))
+        layout = request.form.get("tube_layout", "Triangular (30°)")
+        r_fouling = _num("fouling_resistance", 0.0002)
+        k_wall = _num("k_wall", 45.0)
+        hot_side = request.form.get("hot_side", "Tube")
+
+        if tube_id_m <= 0 and tube_od_m > 0:
+            tube_id_m = tube_od_m * 0.85  # documented default: 1.5 mm wall on typical OD
+        if baffle_spacing_m <= 0 and tube_length_m > 0:
+            baffle_spacing_m = tube_length_m / 5.0
+        if tube_pitch_m <= 0 and tube_od_m > 0:
+            tube_pitch_m = tube_od_m * 1.25
+
+        warnings = []
+        op_pressure = _num("operating_pressure", 0.0)
+        op_temp = _num("operating_temp", 0.0)
+        checks_rows = [
+            ("Heat duty", f"{heat_duty_kw:,.1f} kW"),
+            ("LMTD (countercurrent)", f"{dtlm:.2f} K"),
+            ("Hot-side mass flow", f"{m_hot * 3600.0:,.1f} kg/h"),
+            ("Cold-side mass flow", f"{m_cold * 3600.0:,.1f} kg/h"),
+            ("Operating pressure", f"{op_pressure:,.1f} bar"),
+            ("Operating temperature", f"{op_temp:,.1f} °C"),
+        ]
+
+        u_override = _num("u_value", 0.0)
+        u_overall = None
+        h_tube = h_shell = dp_tube = dp_shell = pump_kw = None
+        geom_area = 0.0
+
+        if hx_type == "Shell and Tube" and all(v > 0 for v in (
+                shell_id_m, tube_length_m, tube_od_m, tube_id_m,
+                num_tubes, tube_pitch_m, baffle_spacing_m)) and m_hot > 0 and m_cold > 0:
+            tube = props["hot"] if hot_side == "Tube" else props["cold"]
+            shell = props["cold"] if hot_side == "Tube" else props["hot"]
+
+            ts = hx.tube_side_h(tube["m"], tube["rho"], tube["cp"], tube["mu"], tube["k"],
+                                tube_id_m, num_tubes, n_passes, tube_length_m)
+            ss = hx.shell_side_h(shell["m"], shell["rho"], shell["cp"], shell["mu"], shell["k"],
+                                 shell_id_m, tube_od_m, tube_pitch_m, layout,
+                                 baffle_spacing_m, tube_length_m)
+            u_overall = hx.overall_u(ss["ho"], ts["ht"], tube_od_m, tube_id_m,
+                                     r_fouling, k_wall)
+            h_tube, h_shell = ts["ht"], ss["ho"]
+            dp_tube, dp_shell = ts["dp"], ss["dp"]
+            pump_kw = (hx.pumping_power(dp_tube, tube["m"], tube["rho"])
+                       + hx.pumping_power(dp_shell, shell["m"], shell["rho"]))
+
+            geom_area = math.pi * tube_od_m * tube_length_m * num_tubes
+            if u_override <= 0:
+                u_effective = u_overall
+            else:
+                u_effective = u_override
+                warnings.append("User-supplied overall U overrides the Kern-method value.")
+            a_req = hx.required_area(heat_duty_kw, u_effective, f_factor, dtlm)
+            if area_m2 <= 0:
+                area_m2 = a_req
+            checks_rows += [
+                ("Method", "Kern (tube-side Dittus-Boelter, shell-side j-factor)"),
+                ("Tube-side h", f"{ts['ht']:,.0f} W/m²K  (Re {ts['re']:,.0f})"),
+                ("Shell-side h", f"{ss['ho']:,.0f} W/m²K  (Re {ss['re']:,.0f})"),
+                ("Overall U (calculated)", f"{u_overall:,.0f} W/m²K"),
+                ("U used for sizing", f"{u_effective:,.0f} W/m²K"),
+                ("Area required", f"{a_req:,.2f} m²"),
+                ("Area provided by geometry", f"{geom_area:,.2f} m²"),
+                ("Area utilization", f"{a_req / geom_area * 100.0:.0f}%" if geom_area > 0 else "n/a"),
+                ("ΔP tube side", f"{dp_tube / 1e3:,.1f} kPa"),
+                ("ΔP shell side", f"{dp_shell / 1e3:,.1f} kPa"),
+                ("Pumping power", f"{pump_kw:,.1f} kW"),
+            ]
+            if geom_area > 0 and a_req > geom_area:
+                warnings.append("Required area exceeds geometric area — consider more tubes or longer tubes.")
+        else:
+            u_effective = u_override if u_override > 0 else hx.U_DEFAULT_W_M2K.get(hx_type, 800.0)
+            if area_m2 <= 0:
+                area_m2 = hx.required_area(heat_duty_kw, u_effective, f_factor, dtlm)
+            checks_rows += [
+                ("Method", "Reference-U sizing (detailed Kern method applies to Shell & Tube)"),
+                ("Overall U used", f"{u_effective:,.0f} W/m²K"),
+                ("Required area", f"{area_m2:,.2f} m²"),
+            ]
+            warnings.append("Detailed tube/shell-side coefficients need a Shell & Tube geometry and both stream flow rates.")
+
+        purchase_cost, cost_basis = _hx_purchase_cost(area_m2, hx_type)
+        checks_rows.append(("Purchase cost basis", cost_basis))
+
+        pressure_pa = units.to_pascal(_num("design_pressure", 0.0), request.form.get("pressure_unit", "bar"))
+        temp_k = units.to_kelvin(_num("design_temp", 0.0), request.form.get("temp_unit", "degC")) if _num("design_temp", 0.0) else th_in
+
+        fin = _hx_financial()
+        shell_material = request.form.get("shell_material", "Carbon Steel")
+        tube_material = request.form.get("tube_material", "Carbon Steel")
+        design_checks = {"title": "Thermal Design Checks", "rows": checks_rows, "warnings": warnings}
+
+        si_dict = {
+            "heat_duty_kw": heat_duty_kw, "area_m2": area_m2,
+            "shell_id_m": shell_id_m, "tube_length_m": tube_length_m,
+            "tube_od_m": tube_od_m, "num_tubes": num_tubes,
+            "pressure_pa": pressure_pa, "temp_k": temp_k,
+        }
+        return _run_tea(
+            heat_duty_kw, purchase_cost, fin["bare_module_factor"],
+            fin["contingency_fraction"], fin["working_capital_fraction"],
+            fin["maintenance_fraction"], fin["plant_life"], fin["discount_rate"],
+            fin["operating_hours"], fin["utility_cost_per_kwh"],
+            fin["currency"], fin["symbol"], hx_type,
+            shell_material, tube_material, si_dict,
+            design_checks=design_checks,
+        )
+    except (ValueError, ZeroDivisionError) as e:
+        return render_template("hx_maximum.html", subtypes=hx.HX_SUBTYPES,
+                               error=str(e)), 400
 
 
 @app.route("/calculate-purchase", methods=["POST"])
@@ -220,7 +495,7 @@ def calculate():
     )
 
 
-def _run_tea(heat_duty_kw, purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction, maintenance_fraction, plant_life, discount_rate, operating_hours, utility_cost_per_kwh, currency, symbol, hx_type, shell_material, tube_material, si_dict):
+def _run_tea(heat_duty_kw, purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction, maintenance_fraction, plant_life, discount_rate, operating_hours, utility_cost_per_kwh, currency, symbol, hx_type, shell_material, tube_material, si_dict, design_checks=None):
     capex = compute_capex(purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction)
     opex = compute_opex(heat_duty_kw, operating_hours, utility_cost_per_kwh, capex.tci, maintenance_fraction)
     rows = build_cashflow(capex.tci, opex.net_annual_benefit, plant_life)
@@ -236,7 +511,7 @@ def _run_tea(heat_duty_kw, purchase_cost, bare_module_factor, contingency_fracti
         "discount_sensitivity": sensitivity["discount"],
         "irr": econ.irr,
     }
-    return render_template("results.html", symbol=symbol, currency=currency, team=TEAM, project_id=session.get("project_id", ""), tag_id=request.form.get("tag_id", "N/A"), hx_type=hx_type, shell_material=shell_material, tube_material=tube_material, si=si_dict, capex=capex, opex=opex, econ=econ, rows=rows, plant_life=plant_life, chart_data=chart_data)
+    return render_template("results.html", symbol=symbol, currency=currency, team=TEAM, project_id=session.get("project_id", ""), tag_id=request.form.get("tag_id", "N/A"), hx_type=hx_type, shell_material=shell_material, tube_material=tube_material, si=si_dict, capex=capex, opex=opex, econ=econ, rows=rows, plant_life=plant_life, chart_data=chart_data, design_checks=design_checks)
 
 
 @app.route("/calculate-distillation", methods=["POST"])

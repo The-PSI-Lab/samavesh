@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HX Maximum Data | Detailed Cost Estimation | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="top-bar">
+    <a href="{{ url_for('analysis', eq_type='heat_exchanger') }}" class="back-link">← Heat Exchanger</a>
+    <span class="top-title">Heat Exchanger — Maximum Data (Detailed Cost Estimation)</span>
+  </nav>
+
+  <main class="container">
+    <p class="page-subtitle" style="margin-top: 80px;">For research papers with detailed specifications — full geometry with Kern-method thermal design, pressure drop and pumping power.</p>
+
+    {% if error %}
+    <div class="warn">{{ error }}</div>
+    {% endif %}
+
+    <form action="{{ url_for('calculate_hx_maximum') }}" method="POST" class="analysis-form">
+      <input type="hidden" name="equipment" value="heat_exchanger">
+      <input type="hidden" name="tag_id" value="HX-MAX">
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Heat Duty *</label>
+            <div class="combo">
+              <input type="number" step="any" name="heat_duty" required>
+              <select name="heat_duty_unit">
+                <option value="kW" selected>kW</option>
+                <option value="MW">MW</option>
+                <option value="Btu/hr">Btu/hr</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>HX Subtype *</label>
+            <select name="hx_type" required>
+              {% for s in subtypes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Hot fluid on side</label>
+            <select name="hot_side">
+              <option value="Tube" selected>Tube side</option>
+              <option value="Shell">Shell side</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Hot-fluid inlet temp (°C) *</label><input type="number" step="any" name="hot_in_C" required></div>
+          <div class="field"><label>Hot-fluid outlet temp (°C) *</label><input type="number" step="any" name="hot_out_C" required></div>
+          <div class="field"><label>Cold-fluid inlet temp (°C) *</label><input type="number" step="any" name="cold_in_C" required></div>
+          <div class="field"><label>Cold-fluid outlet temp (°C) *</label><input type="number" step="any" name="cold_out_C" required></div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Hot-fluid mass flow *</label>
+            <div class="combo">
+              <input type="number" step="any" name="hot_mdot" required>
+              <select name="hot_mdot_unit">
+                <option value="kg/h" selected>kg/h</option>
+                <option value="kg/s">kg/s</option>
+                <option value="t/h">t/h</option>
+                <option value="lb/h">lb/h</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Cold-fluid mass flow *</label>
+            <div class="combo">
+              <input type="number" step="any" name="cold_mdot" required>
+              <select name="cold_mdot_unit">
+                <option value="kg/h" selected>kg/h</option>
+                <option value="kg/s">kg/s</option>
+                <option value="t/h">t/h</option>
+                <option value="lb/h">lb/h</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>Operating pressure (bar) *</label><input type="number" step="any" name="operating_pressure" required placeholder="e.g. 10"></div>
+          <div class="field"><label>Operating temperature (°C) *</label><input type="number" step="any" name="operating_temp" required placeholder="e.g. 80"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Hot cp (kJ/kg·K) *</label><input type="number" step="any" name="cp_hot" value="4.18" required></div>
+          <div class="field"><label>Cold cp (kJ/kg·K) *</label><input type="number" step="any" name="cp_cold" value="4.18" required></div>
+          <div class="field"><label>Hot density ρ (kg/m³) *</label><input type="number" step="any" name="rho_hot" value="1000" required></div>
+          <div class="field"><label>Cold density ρ (kg/m³) *</label><input type="number" step="any" name="rho_cold" value="1000" required></div>
+          <div class="field"><label>Hot viscosity μ (cP)</label><input type="number" step="any" name="mu_hot" value="1.0"></div>
+          <div class="field"><label>Cold viscosity μ (cP)</label><input type="number" step="any" name="mu_cold" value="1.0"></div>
+          <div class="field"><label>Hot conductivity k (W/m·K)</label><input type="number" step="any" name="k_hot" value="0.6"></div>
+          <div class="field"><label>Cold conductivity k (W/m·K)</label><input type="number" step="any" name="k_cold" value="0.6"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">B</span><h3>Equipment Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Heat Transfer Area (optional — calculated if blank)</label>
+            <div class="combo">
+              <input type="number" step="any" name="area" placeholder="auto">
+              <select name="area_unit">
+                <option value="m2" selected>m²</option>
+                <option value="ft2">ft²</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Overall U override (optional, W/m²K)</label>
+            <input type="number" step="any" name="u_value" placeholder="Kern-calculated">
+          </div>
+          <div class="field"><label>Shell Inside Diameter *</label>
+            <div class="combo"><input type="number" step="any" name="shell_id" required>
+              <select name="shell_id_unit"><option value="m" selected>m</option><option value="mm">mm</option></select></div>
+          </div>
+          <div class="field"><label>Tube Length *</label>
+            <div class="combo"><input type="number" step="any" name="tube_length" required>
+              <select name="tube_length_unit"><option value="m" selected>m</option><option value="mm">mm</option></select></div>
+          </div>
+          <div class="field"><label>No. of Tubes *</label><input type="number" step="1" name="num_tubes" required></div>
+          <div class="field"><label>Tube Outside Diameter *</label>
+            <div class="combo"><input type="number" step="any" name="tube_od" required>
+              <select name="tube_od_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
+          </div>
+          <div class="field"><label>Tube Inside Diameter *</label>
+            <div class="combo"><input type="number" step="any" name="tube_id" required>
+              <select name="tube_id_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
+          </div>
+          <div class="field"><label>Number of Tube Passes *</label><input type="number" step="1" name="num_passes" value="2" required></div>
+          <div class="field"><label>Tube Pitch *</label>
+            <div class="combo"><input type="number" step="any" name="tube_pitch" required>
+              <select name="tube_pitch_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
+          </div>
+          <div class="field"><label>Tube Layout</label>
+            <select name="tube_layout">
+              <option>Triangular (30°)</option><option>Triangular (60°)</option><option>Square (90°)</option>
+            </select>
+          </div>
+          <div class="field"><label>Baffle Spacing *</label>
+            <div class="combo"><input type="number" step="any" name="baffle_spacing" required>
+              <select name="baffle_spacing_unit"><option value="mm" selected>mm</option><option value="m">m</option></select></div>
+          </div>
+          <div class="field"><label>Baffle Cut (%)</label><input type="number" step="any" name="baffle_cut" placeholder="25"></div>
+          <div class="field"><label>Fouling Resistance (m²K/W)</label><input type="number" step="any" name="fouling_resistance" value="0.0002"></div>
+          <div class="field"><label>Wall conductivity k (W/m·K)</label><input type="number" step="any" name="k_wall" value="45"></div>
+          <div class="field"><label>Shell Material *</label>
+            <select name="shell_material" required>
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+            </select>
+          </div>
+          <div class="field"><label>Tube Material *</label>
+            <select name="tube_material" required>
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+            </select>
+          </div>
+          <div class="field"><label>Design Pressure *</label>
+            <div class="combo"><input type="number" step="any" name="design_pressure" required>
+              <select name="pressure_unit">
+                <option value="bar" selected>bar</option><option value="barg">barg</option>
+                <option value="kPa">kPa</option><option value="MPa">MPa</option><option value="psi">psi</option>
+              </select></div>
+          </div>
+          <div class="field"><label>Design Temperature *</label>
+            <div class="combo"><input type="number" step="any" name="design_temp" required>
+              <select name="temp_unit">
+                <option value="degC" selected>°C</option><option value="degF">°F</option><option value="K">K</option>
+              </select></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Purchase Cost ($)</label>
+            <input type="number" step="any" name="purchase_cost" placeholder="auto-estimate">
+          </div>
+          <div class="field">
+            <label>Bare Module Factor, F<sub>BM</sub></label>
+            <input type="number" step="any" name="bare_module_factor" value="3.291">
+          </div>
+          <div class="field">
+            <label>Contingency (% of CBM)</label>
+            <input type="number" step="any" name="contingency_pct" value="18">
+          </div>
+          <div class="field">
+            <label>Working Capital (% of FCI)</label>
+            <input type="number" step="any" name="working_capital_pct" value="15">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Utility Cost ($/kWh)</label>
+            <div class="combo">
+              <input type="number" step="any" name="utility_cost">
+              <select name="utility_cost_unit">
+                <option value="$/kWh" selected>$/kWh</option>
+                <option value="$/MWh">$/MWh</option>
+                <option value="$/GJ">$/GJ</option>
+                <option value="$/lb steam">$/lb steam</option>
+                <option value="$/gal">$/gal</option>
+                <option value="$/lb">$/lb</option>
+                <option value="$/kg">$/kg</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Operating Hours (h/yr)</label>
+            <input type="number" step="any" name="operating_hours" value="8000">
+          </div>
+          <div class="field">
+            <label>Maintenance (% of TCI)</label>
+            <input type="number" step="any" name="maintenance_pct" value="5">
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Discount Rate (%)</label>
+            <input type="number" step="any" name="discount_rate" value="10">
+          </div>
+          <div class="field">
+            <label>Plant Life (years)</label>
+            <input type="number" step="1" name="plant_life" value="15">
+          </div>
+          <div class="field">
+            <label>Currency</label>
+            <select name="currency">
+              <option value="USD" selected>$ USD</option>
+              <option value="INR">&#x20B9; INR</option>
+              <option value="EUR">&euro; EUR</option>
+              <option value="GBP">&pound; GBP</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-run">See Results &rarr;</button>
+    </form>
+
+    <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
+    </div>
+  </main>
+
+  <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>
