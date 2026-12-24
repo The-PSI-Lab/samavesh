@@ -100,9 +100,9 @@
         <div class="panel-head"><span class="panel-tag">B</span><h3>Equipment Specifications</h3></div>
         <div class="grid-3">
           <div class="field">
-            <label>Heat Transfer Area (optional — calculated if blank)</label>
+            <label>Heat Transfer Area</label>
             <div class="combo">
-              <input type="number" step="any" name="area">
+              <input type="number" step="any" name="area" required>
               <select name="area_unit">
                 <option value="m2" selected>m²</option>
                 <option value="ft2">ft²</option>
@@ -110,7 +110,7 @@
             </div>
           </div>
           <div class="field">
-            <label>Overall U override (optional, W/m²K)</label>
+            <label>Overall U (W/m²K)</label>
             <input type="number" step="any" name="u_value">
           </div>
           <div class="field"><label>Shell Inside Diameter</label>
