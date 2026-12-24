@@ -146,24 +146,11 @@ def _hx_financial():
     }
 
 
-def _hx_purchase_cost(area_m2, hx_type):
-    """Return (cost, description). A user-entered purchase cost wins;
-    otherwise the area-based correlation with auto material/pressure
-    correction factors."""
-    manual = _num("purchase_cost", 0.0)
-    if manual > 0:
-        return manual, "user-provided purchase cost"
-
-    mat_corr = (hx.material_factor(request.form.get("shell_material", "Carbon Steel"))
-                + hx.material_factor(request.form.get("tube_material", "Carbon Steel"))) / 2.0
-
-    p_raw = _num("design_pressure", 0.0)
-    p_bar = (units.to_pascal(p_raw, request.form.get("pressure_unit", "bar")) / 1.0e5
-             if p_raw else 0.0)
-    press_corr = 1.0 + 0.001 * max(0.0, p_bar - 5.0)
-
-    cost = hx.estimate_purchase_cost(area_m2, hx_type, mat_corr, press_corr)
-    return cost, f"correlation ({hx_type}) × material {mat_corr:.2f} × pressure {press_corr:.2f}"
+def _required_purchase_cost():
+    cost = _num("purchase_cost", 0.0)
+    if cost <= 0:
+        raise ValueError("Equipment purchase cost is required.")
+    return cost
 
 
 @app.route("/calculate-hx-minimum", methods=["POST"])
@@ -184,15 +171,14 @@ def calculate_hx_minimum():
         f_factor = _num("f_factor", 1.0) or 1.0
         u_value = _num("u_value", 0.0)
         if u_value <= 0:
-            u_value = hx.U_DEFAULT_W_M2K.get(hx_type, 800.0)
+            raise ValueError("Overall heat transfer coefficient U is required.")
 
         area = units.to_m2(_num("area", 0.0), request.form.get("area_unit", "m2"))
-        area_source = "user-provided"
         if area <= 0:
-            area = hx.required_area(heat_duty_kw, u_value, f_factor, dtlm)
-            area_source = "calculated"
+            raise ValueError("Heat transfer area is required.")
 
-        purchase_cost, cost_basis = _hx_purchase_cost(area, hx_type)
+        purchase_cost = _required_purchase_cost()
+        a_check = hx.required_area(heat_duty_kw, u_value, f_factor, dtlm)
 
         fin = _hx_financial()
         shell_material = request.form.get("shell_material", "Carbon Steel")
@@ -205,9 +191,10 @@ def calculate_hx_minimum():
                 ("Terminal ΔT (hot-out/cold-in)", f"{dt2 - 273.15:.1f} °C"),
                 ("LMTD (countercurrent)", f"{dtlm:.2f} K"),
                 ("Correction factor F", f"{f_factor:.3f}"),
-                ("Overall U used", f"{u_value:,.0f} W/m²K"),
-                ("Required area", f"{area:,.2f} m² ({area_source})"),
-                ("Purchase cost basis", cost_basis),
+                ("U used", f"{u_value:,.0f} W/m²K"),
+                ("Heat transfer area", f"{area:,.2f} m² (user-provided)"),
+                ("Area check Q/(U·F·ΔT_lm)", f"{a_check:,.2f} m²"),
+                ("Purchase cost", "user-provided"),
             ],
             "warnings": [],
         }
@@ -358,8 +345,8 @@ def calculate_hx_maximum():
             ]
             warnings.append("Detailed tube/shell-side coefficients need a Shell & Tube geometry and both stream flow rates.")
 
-        purchase_cost, cost_basis = _hx_purchase_cost(area_m2, hx_type)
-        checks_rows.append(("Purchase cost basis", cost_basis))
+        purchase_cost = _required_purchase_cost()
+        checks_rows.append(("Purchase cost", "user-provided"))
 
         pressure_pa = units.to_pascal(_num("design_pressure", 0.0), request.form.get("pressure_unit", "bar"))
         temp_k = units.to_kelvin(_num("design_temp", 0.0), request.form.get("temp_unit", "degC")) if _num("design_temp", 0.0) else th_in

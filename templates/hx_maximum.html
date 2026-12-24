@@ -19,8 +19,8 @@
     {% endif %}
 
     <form action="{{ url_for('calculate_hx_maximum') }}" method="POST" class="analysis-form">
-      <input type="hidden" name="equipment" value="heat_exchanger">
-      <input type="hidden" name="tag_id" value="HX-MAX">
+      <input type="hidden" name="equipment">
+      <input type="hidden" name="tag_id">
 
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
@@ -85,14 +85,14 @@
           <div class="field"><label>Operating temperature (°C)</label><input type="number" step="any" name="operating_temp" required placeholder="e.g. 80"></div>
         </div>
         <div class="grid-3">
-          <div class="field"><label>Hot cp (kJ/kg·K)</label><input type="number" step="any" name="cp_hot" value="4.18" required></div>
-          <div class="field"><label>Cold cp (kJ/kg·K)</label><input type="number" step="any" name="cp_cold" value="4.18" required></div>
-          <div class="field"><label>Hot density ρ (kg/m³)</label><input type="number" step="any" name="rho_hot" value="1000" required></div>
-          <div class="field"><label>Cold density ρ (kg/m³)</label><input type="number" step="any" name="rho_cold" value="1000" required></div>
-          <div class="field"><label>Hot viscosity μ (cP)</label><input type="number" step="any" name="mu_hot" value="1.0"></div>
-          <div class="field"><label>Cold viscosity μ (cP)</label><input type="number" step="any" name="mu_cold" value="1.0"></div>
-          <div class="field"><label>Hot conductivity k (W/m·K)</label><input type="number" step="any" name="k_hot" value="0.6"></div>
-          <div class="field"><label>Cold conductivity k (W/m·K)</label><input type="number" step="any" name="k_cold" value="0.6"></div>
+          <div class="field"><label>Hot cp (kJ/kg·K)</label><input type="number" step="any" name="cp_hot" required></div>
+          <div class="field"><label>Cold cp (kJ/kg·K)</label><input type="number" step="any" name="cp_cold" required></div>
+          <div class="field"><label>Hot density ρ (kg/m³)</label><input type="number" step="any" name="rho_hot" required></div>
+          <div class="field"><label>Cold density ρ (kg/m³)</label><input type="number" step="any" name="rho_cold" required></div>
+          <div class="field"><label>Hot viscosity μ (cP)</label><input type="number" step="any" name="mu_hot"></div>
+          <div class="field"><label>Cold viscosity μ (cP)</label><input type="number" step="any" name="mu_cold"></div>
+          <div class="field"><label>Hot conductivity k (W/m·K)</label><input type="number" step="any" name="k_hot"></div>
+          <div class="field"><label>Cold conductivity k (W/m·K)</label><input type="number" step="any" name="k_cold"></div>
         </div>
       </div>
 
@@ -102,7 +102,7 @@
           <div class="field">
             <label>Heat Transfer Area (optional — calculated if blank)</label>
             <div class="combo">
-              <input type="number" step="any" name="area" placeholder="auto">
+              <input type="number" step="any" name="area">
               <select name="area_unit">
                 <option value="m2" selected>m²</option>
                 <option value="ft2">ft²</option>
@@ -111,7 +111,7 @@
           </div>
           <div class="field">
             <label>Overall U override (optional, W/m²K)</label>
-            <input type="number" step="any" name="u_value" placeholder="Kern-calculated">
+            <input type="number" step="any" name="u_value">
           </div>
           <div class="field"><label>Shell Inside Diameter</label>
             <div class="combo"><input type="number" step="any" name="shell_id" required>
@@ -130,7 +130,7 @@
             <div class="combo"><input type="number" step="any" name="tube_id" required>
               <select name="tube_id_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
           </div>
-          <div class="field"><label>Number of Tube Passes</label><input type="number" step="1" name="num_passes" value="2" required></div>
+          <div class="field"><label>Number of Tube Passes</label><input type="number" step="1" name="num_passes" required></div>
           <div class="field"><label>Tube Pitch</label>
             <div class="combo"><input type="number" step="any" name="tube_pitch" required>
               <select name="tube_pitch_unit"><option value="mm" selected>mm</option><option value="in">in</option></select></div>
@@ -145,8 +145,8 @@
               <select name="baffle_spacing_unit"><option value="mm" selected>mm</option><option value="m">m</option></select></div>
           </div>
           <div class="field"><label>Baffle Cut (%)</label><input type="number" step="any" name="baffle_cut" placeholder="25"></div>
-          <div class="field"><label>Fouling Resistance (m²K/W)</label><input type="number" step="any" name="fouling_resistance" value="0.0002"></div>
-          <div class="field"><label>Wall conductivity k (W/m·K)</label><input type="number" step="any" name="k_wall" value="45"></div>
+          <div class="field"><label>Fouling Resistance (m²K/W)</label><input type="number" step="any" name="fouling_resistance"></div>
+          <div class="field"><label>Wall conductivity k (W/m·K)</label><input type="number" step="any" name="k_wall"></div>
           <div class="field"><label>Shell Material</label>
             <select name="shell_material" required>
               <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
@@ -178,19 +178,19 @@
         <div class="grid-3">
           <div class="field">
             <label>Equipment Purchase Cost ($)</label>
-            <input type="number" step="any" name="purchase_cost" placeholder="auto-estimate">
+            <input type="number" step="any" name="purchase_cost" required>
           </div>
           <div class="field">
             <label>Bare Module Factor, F<sub>BM</sub></label>
-            <input type="number" step="any" name="bare_module_factor" value="3.291">
+            <input type="number" step="any" name="bare_module_factor">
           </div>
           <div class="field">
             <label>Contingency (% of CBM)</label>
-            <input type="number" step="any" name="contingency_pct" value="18">
+            <input type="number" step="any" name="contingency_pct">
           </div>
           <div class="field">
             <label>Working Capital (% of FCI)</label>
-            <input type="number" step="any" name="working_capital_pct" value="15">
+            <input type="number" step="any" name="working_capital_pct">
           </div>
         </div>
       </div>
@@ -215,11 +215,11 @@
           </div>
           <div class="field">
             <label>Operating Hours (h/yr)</label>
-            <input type="number" step="any" name="operating_hours" value="8000">
+            <input type="number" step="any" name="operating_hours">
           </div>
           <div class="field">
             <label>Maintenance (% of TCI)</label>
-            <input type="number" step="any" name="maintenance_pct" value="5">
+            <input type="number" step="any" name="maintenance_pct">
           </div>
         </div>
       </div>
@@ -228,11 +228,11 @@
         <div class="grid-3">
           <div class="field">
             <label>Discount Rate (%)</label>
-            <input type="number" step="any" name="discount_rate" value="10">
+            <input type="number" step="any" name="discount_rate">
           </div>
           <div class="field">
             <label>Plant Life (years)</label>
-            <input type="number" step="1" name="plant_life" value="15">
+            <input type="number" step="1" name="plant_life">
           </div>
           <div class="field">
             <label>Currency</label>

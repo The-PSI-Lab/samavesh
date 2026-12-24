@@ -19,8 +19,8 @@
     {% endif %}
 
     <form action="{{ url_for('calculate_hx_minimum') }}" method="POST" class="analysis-form">
-      <input type="hidden" name="equipment" value="heat_exchanger">
-      <input type="hidden" name="tag_id" value="HX-MIN">
+      <input type="hidden" name="equipment">
+      <input type="hidden" name="tag_id">
 
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
@@ -82,7 +82,7 @@
           <div class="field">
             <label>Heat Transfer Area (optional)</label>
             <div class="combo">
-              <input type="number" step="any" name="area" placeholder="auto">
+              <input type="number" step="any" name="area" required>
               <select name="area_unit">
                 <option value="m2" selected>m²</option>
                 <option value="ft2">ft²</option>
@@ -91,11 +91,11 @@
           </div>
           <div class="field">
             <label>Overall U (W/m²K, optional)</label>
-            <input type="number" step="any" name="u_value" placeholder="reference value">
+            <input type="number" step="any" name="u_value" required>
           </div>
           <div class="field">
             <label>LMTD correction factor F (optional)</label>
-            <input type="number" step="any" name="f_factor" placeholder="1.0">
+            <input type="number" step="any" name="f_factor">
           </div>
           <div class="field">
             <label>Shell Material</label>
@@ -130,19 +130,19 @@
         <div class="grid-3">
           <div class="field">
             <label>Equipment Purchase Cost ($)</label>
-            <input type="number" step="any" name="purchase_cost" placeholder="auto-estimate">
+            <input type="number" step="any" name="purchase_cost" required>
           </div>
           <div class="field">
             <label>Bare Module Factor, F<sub>BM</sub></label>
-            <input type="number" step="any" name="bare_module_factor" value="3.291">
+            <input type="number" step="any" name="bare_module_factor">
           </div>
           <div class="field">
             <label>Contingency (% of CBM)</label>
-            <input type="number" step="any" name="contingency_pct" value="18">
+            <input type="number" step="any" name="contingency_pct">
           </div>
           <div class="field">
             <label>Working Capital (% of FCI)</label>
-            <input type="number" step="any" name="working_capital_pct" value="15">
+            <input type="number" step="any" name="working_capital_pct">
           </div>
         </div>
       </div>
@@ -167,11 +167,11 @@
           </div>
           <div class="field">
             <label>Operating Hours (h/yr)</label>
-            <input type="number" step="any" name="operating_hours" value="8000">
+            <input type="number" step="any" name="operating_hours">
           </div>
           <div class="field">
             <label>Maintenance (% of TCI)</label>
-            <input type="number" step="any" name="maintenance_pct" value="5">
+            <input type="number" step="any" name="maintenance_pct">
           </div>
         </div>
       </div>
@@ -180,11 +180,11 @@
         <div class="grid-3">
           <div class="field">
             <label>Discount Rate (%)</label>
-            <input type="number" step="any" name="discount_rate" value="10">
+            <input type="number" step="any" name="discount_rate">
           </div>
           <div class="field">
             <label>Plant Life (years)</label>
-            <input type="number" step="1" name="plant_life" value="15">
+            <input type="number" step="1" name="plant_life">
           </div>
           <div class="field">
             <label>Currency</label>
