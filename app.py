@@ -246,6 +246,9 @@ def calculate_hx_maximum():
         m_hot = units.mass_flow_to_kg_s(_num("hot_mdot", 0.0), request.form.get("hot_mdot_unit", "kg/h"))
         m_cold = units.mass_flow_to_kg_s(_num("cold_mdot", 0.0), request.form.get("cold_mdot_unit", "kg/h"))
 
+        prop_keys = ["cp_hot", "cp_cold", "rho_hot", "rho_cold",
+                     "mu_hot", "mu_cold", "k_hot", "k_cold"]
+        have_props = all(str(request.form.get(k, "")).strip() for k in prop_keys)
         props = {
             "hot": {
                 "m": m_hot,
@@ -261,7 +264,7 @@ def calculate_hx_maximum():
                 "mu": _num("mu_cold", 1.0) * 0.001,
                 "k": _num("k_cold", 0.6),
             },
-        }
+        } if have_props else None
 
         area_m2 = units.to_m2(_num("area", 0.0), request.form.get("area_unit", "m2"))
         shell_id_m = units.to_metres(_num("shell_id", 0.0), request.form.get("shell_id_unit", "m"))
@@ -301,9 +304,11 @@ def calculate_hx_maximum():
         h_tube = h_shell = dp_tube = dp_shell = pump_kw = None
         geom_area = 0.0
 
-        if hx_type == "Shell and Tube" and all(v > 0 for v in (
-                shell_id_m, tube_length_m, tube_od_m, tube_id_m,
-                num_tubes, tube_pitch_m, baffle_spacing_m)) and m_hot > 0 and m_cold > 0:
+        if (hx_type == "Shell and Tube" and have_props
+                and all(v > 0 for v in (
+                    shell_id_m, tube_length_m, tube_od_m, tube_id_m,
+                    num_tubes, tube_pitch_m, baffle_spacing_m))
+                and m_hot > 0 and m_cold > 0):
             tube = props["hot"] if hot_side == "Tube" else props["cold"]
             shell = props["cold"] if hot_side == "Tube" else props["hot"]
 
@@ -352,7 +357,7 @@ def calculate_hx_maximum():
                 ("Overall U used", f"{u_effective:,.0f} W/m²K"),
                 ("Required area", f"{area_m2:,.2f} m²"),
             ]
-            warnings.append("Detailed tube/shell-side coefficients need a Shell & Tube geometry and both stream flow rates.")
+            warnings.append("Detailed tube/shell-side coefficients need a Shell & Tube geometry, both stream flow rates, and all fluid properties.")
 
         purchase_cost = _required_purchase_cost()
         checks_rows.append(("Purchase cost", "user-provided"))
