@@ -160,13 +160,8 @@ def calculate_hx_minimum():
             units.to_watts(_num("heat_duty"), request.form.get("heat_duty_unit", "kW")))
         hx_type = request.form.get("hx_type", "Shell and Tube")
 
-        th_in = _num("hot_in_C") + 273.15
-        th_out = _num("hot_out_C") + 273.15
-        tc_in = _num("cold_in_C") + 273.15
-        tc_out = _num("cold_out_C") + 273.15
-        dt1 = th_in - tc_out
-        dt2 = th_out - tc_in
-        dtlm = hx.lmtd(dt1, dt2)
+        temp_keys = ["hot_in_C", "hot_out_C", "cold_in_C", "cold_out_C"]
+        have_temps = all(str(request.form.get(k, "")).strip() for k in temp_keys)
 
         f_factor = _num("f_factor", 1.0) or 1.0
         u_value = _num("u_value", 0.0)
@@ -178,24 +173,38 @@ def calculate_hx_minimum():
             raise ValueError("Heat transfer area is required.")
 
         purchase_cost = _required_purchase_cost()
-        a_check = hx.required_area(heat_duty_kw, u_value, f_factor, dtlm)
 
         fin = _hx_financial()
         shell_material = request.form.get("shell_material", "Carbon Steel")
         tube_material = request.form.get("tube_material", "Carbon Steel")
-        design_checks = {
-            "title": "Preliminary Thermal Estimates",
-            "rows": [
-                ("Heat duty", f"{heat_duty_kw:,.1f} kW"),
+
+        check_rows = [("Heat duty", f"{heat_duty_kw:,.1f} kW")]
+        th_in = 0.0
+        if have_temps:
+            th_in = _num("hot_in_C") + 273.15
+            th_out = _num("hot_out_C") + 273.15
+            tc_in = _num("cold_in_C") + 273.15
+            tc_out = _num("cold_out_C") + 273.15
+            dt1 = th_in - tc_out
+            dt2 = th_out - tc_in
+            dtlm = hx.lmtd(dt1, dt2)
+            a_check = hx.required_area(heat_duty_kw, u_value, f_factor, dtlm)
+            check_rows += [
                 ("Terminal ΔT (hot-in/cold-out)", f"{dt1 - 273.15:.1f} °C"),
                 ("Terminal ΔT (hot-out/cold-in)", f"{dt2 - 273.15:.1f} °C"),
                 ("LMTD (countercurrent)", f"{dtlm:.2f} K"),
                 ("Correction factor F", f"{f_factor:.3f}"),
-                ("U used", f"{u_value:,.0f} W/m²K"),
-                ("Heat transfer area", f"{area:,.2f} m² (user-provided)"),
                 ("Area check Q/(U·F·ΔT_lm)", f"{a_check:,.2f} m²"),
-                ("Purchase cost", "user-provided"),
-            ],
+            ]
+        check_rows += [
+            ("U used", f"{u_value:,.0f} W/m²K"),
+            ("Heat transfer area", f"{area:,.2f} m² (user-provided)"),
+            ("Purchase cost", "user-provided"),
+        ]
+
+        design_checks = {
+            "title": "Preliminary Thermal Estimates",
+            "rows": check_rows,
             "warnings": [],
         }
 
