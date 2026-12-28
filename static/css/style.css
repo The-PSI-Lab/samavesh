@@ -930,6 +930,10 @@ main, .footer, .marquee, .section, .cta {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px; margin-bottom: 60px;
 }
+.eq-grid-center {
+  grid-template-columns: repeat(2, 240px);
+  justify-content: center;
+}
 .eq-card {
   background: var(--surface);
   border: 1px solid var(--border);
