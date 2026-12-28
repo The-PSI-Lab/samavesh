@@ -211,8 +211,48 @@ def _required_purchase_cost():
     return cost
 
 
+_FINANCIAL_FIELDS = [
+    "purchase_cost", "bare_module_factor", "contingency_pct",
+    "working_capital_pct", "maintenance_pct", "plant_life",
+    "discount_rate", "operating_hours", "utility_cost",
+]
+
+
+def _financial_error_response(eq_title, panel_tag, calc_route, back_url,
+                              show_pump_efficiency=False):
+    missing = [k for k in _FINANCIAL_FIELDS
+               if not str(request.form.get(k, "")).strip()]
+    if not missing:
+        return None
+    labels = {
+        "purchase_cost": "Equipment Purchase Cost",
+        "bare_module_factor": "Bare Module Factor",
+        "contingency_pct": "Contingency",
+        "working_capital_pct": "Working Capital",
+        "maintenance_pct": "Maintenance",
+        "plant_life": "Plant Life",
+        "discount_rate": "Discount Rate",
+        "operating_hours": "Operating Hours",
+        "utility_cost": "Utility Cost",
+    }
+    return render_template(
+        "hx_financial.html",
+        page_title=eq_title,
+        panel_tag=panel_tag,
+        back_url=back_url,
+        calc_route=calc_route,
+        show_pump_efficiency=show_pump_efficiency,
+        error="Please fill in all Financial Analysis fields: "
+              + ", ".join(labels[k] for k in missing) + ".")
+
+
 @app.route("/calculate-hx-minimum", methods=["POST"])
 def calculate_hx_minimum():
+    err = _financial_error_response(
+        "Heat Exchanger", "D", "calculate_hx_minimum",
+        url_for("hx_minimum"))
+    if err:
+        return err
     try:
         heat_duty_kw = units.watts_to_kw(
             units.to_watts(_num("heat_duty"), request.form.get("heat_duty_unit", "kW")))
@@ -287,6 +327,11 @@ def calculate_hx_minimum():
 
 @app.route("/calculate-hx-maximum", methods=["POST"])
 def calculate_hx_maximum():
+    err = _financial_error_response(
+        "Heat Exchanger", "D", "calculate_hx_maximum",
+        url_for("hx_maximum"))
+    if err:
+        return err
     try:
         heat_duty_kw = units.watts_to_kw(
             units.to_watts(_num("heat_duty"), request.form.get("heat_duty_unit", "kW")))
@@ -592,6 +637,11 @@ def calculate_distillation():
 
 @app.route("/calculate-pump", methods=["POST"])
 def calculate_pump():
+    err = _financial_error_response(
+        "Pump", "C", "calculate_pump",
+        url_for(f"pump_{request.form.get('mode', 'preliminary')}"))
+    if err:
+        return err
     power_w = units.to_watts(_num("power"), request.form.get("power_unit", "kW"))
     power_kw = units.watts_to_kw(power_w)
     heat_duty_kw = power_kw
@@ -636,6 +686,12 @@ def calculate_compressor():
 
 @app.route("/calculate-valve", methods=["POST"])
 def calculate_valve():
+    err = _financial_error_response(
+        "Valve", "C", "calculate_valve",
+        url_for(f"valve_{request.form.get('mode', 'preliminary')}"),
+        show_pump_efficiency=True)
+    if err:
+        return err
     # Calculate valve OPEX based on flow rate, pressure drop, and pump efficiency
     flow_rate = _num("flow_rate", 0)
     flow_rate_unit = request.form.get("flow_rate_unit", "m3/h")
