@@ -132,6 +132,8 @@ def hx_maximum():
 @app.route("/hx/minimum/financial", methods=["POST"])
 def hx_minimum_financial():
     return render_template("hx_financial.html",
+                           page_title="Heat Exchanger",
+                           panel_tag="D",
                            back_url=url_for("hx_minimum"),
                            calc_route="calculate_hx_minimum")
 
@@ -139,6 +141,8 @@ def hx_minimum_financial():
 @app.route("/hx/maximum/financial", methods=["POST"])
 def hx_maximum_financial():
     return render_template("hx_financial.html",
+                           page_title="Heat Exchanger",
+                           panel_tag="D",
                            back_url=url_for("hx_maximum"),
                            calc_route="calculate_hx_maximum")
 
@@ -146,6 +150,8 @@ def hx_maximum_financial():
 @app.route("/pump/financial", methods=["POST"])
 def pump_financial():
     return render_template("hx_financial.html",
+                           page_title="Pump",
+                           panel_tag="C",
                            back_url=url_for("analysis", eq_type="pump"),
                            calc_route="calculate_pump")
 
@@ -153,6 +159,8 @@ def pump_financial():
 @app.route("/valve/financial", methods=["POST"])
 def valve_financial():
     return render_template("hx_financial.html",
+                           page_title="Valve",
+                           panel_tag="C",
                            back_url=url_for("analysis", eq_type="valve"),
                            calc_route="calculate_valve",
                            show_pump_efficiency=True)

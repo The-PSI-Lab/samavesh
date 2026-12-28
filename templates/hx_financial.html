@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HX Financial Analysis | S.A.M.A.V.E.S.H.</title>
+  <title>{{ page_title }} — Financial Analysis | S.A.M.A.V.E.S.H.</title>
   <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <nav class="top-bar">
-    <a href="{{ back_url }}" class="back-link">← Back</a>
-    <span class="top-title">Heat Exchanger — Financial Analysis</span>
+    <a href="{{ back_url }}" class="back-link">&larr; Back</a>
+    <span class="top-title">{{ page_title }} — Financial Analysis</span>
     <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
 
@@ -25,7 +25,7 @@
       {% endfor %}
 
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">D</span><h3>Financial Analysis</h3></div>
+        <div class="panel-head"><span class="panel-tag">{{ panel_tag|default('D') }}</span><h3>Financial Analysis</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Equipment Purchase Cost ($)</label>
