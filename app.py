@@ -232,7 +232,7 @@ def calculate_hx_minimum():
             fin["contingency_fraction"], fin["working_capital_fraction"],
             fin["maintenance_fraction"], fin["plant_life"], fin["discount_rate"],
             fin["operating_hours"], fin["utility_cost_per_kwh"],
-            fin["currency"], fin["symbol"], hx_type,
+            fin["currency"], fin["symbol"], f"Heat Exchanger — {hx_type}",
             shell_material, tube_material, si_dict,
             design_checks=design_checks,
         )
@@ -395,7 +395,7 @@ def calculate_hx_maximum():
             fin["contingency_fraction"], fin["working_capital_fraction"],
             fin["maintenance_fraction"], fin["plant_life"], fin["discount_rate"],
             fin["operating_hours"], fin["utility_cost_per_kwh"],
-            fin["currency"], fin["symbol"], hx_type,
+            fin["currency"], fin["symbol"], f"Heat Exchanger — {hx_type}",
             shell_material, tube_material, si_dict,
             design_checks=design_checks,
         )
