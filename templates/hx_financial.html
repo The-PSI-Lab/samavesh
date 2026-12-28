@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HX Financial Analysis | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="top-bar">
+    <a href="{{ url_for(back_route) }}" class="back-link">← Back</a>
+    <span class="top-title">Heat Exchanger — Financial Analysis</span>
+  </nav>
+
+  <main class="container">
+    {% if error %}
+    <div class="warn">{{ error }}</div>
+    {% endif %}
+
+    <form action="{{ url_for(calc_route) }}" method="POST" class="analysis-form">
+      {% for k, v in request.form.items() %}
+      <input type="hidden" name="{{ k }}" value="{{ v }}">
+      {% endfor %}
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Purchase Cost ($)</label>
+            <input type="number" step="any" name="purchase_cost" required>
+          </div>
+          <div class="field">
+            <label>Bare Module Factor, F<sub>BM</sub></label>
+            <input type="number" step="any" name="bare_module_factor">
+          </div>
+          <div class="field">
+            <label>Contingency (% of CBM)</label>
+            <input type="number" step="any" name="contingency_pct">
+          </div>
+          <div class="field">
+            <label>Working Capital (% of FCI)</label>
+            <input type="number" step="any" name="working_capital_pct">
+          </div>
+          <div class="field">
+            <label>Utility Cost ($/kWh)</label>
+            <div class="combo">
+              <input type="number" step="any" name="utility_cost">
+              <select name="utility_cost_unit">
+                <option value="$/kWh" selected>$/kWh</option>
+                <option value="$/MWh">$/MWh</option>
+                <option value="$/GJ">$/GJ</option>
+                <option value="$/lb steam">$/lb steam</option>
+                <option value="$/gal">$/gal</option>
+                <option value="$/lb">$/lb</option>
+                <option value="$/kg">$/kg</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Operating Hours (h/yr)</label>
+            <input type="number" step="any" name="operating_hours">
+          </div>
+          <div class="field">
+            <label>Maintenance (% of TCI)</label>
+            <input type="number" step="any" name="maintenance_pct">
+          </div>
+          <div class="field">
+            <label>Discount Rate (%)</label>
+            <input type="number" step="any" name="discount_rate">
+          </div>
+          <div class="field">
+            <label>Plant Life (years)</label>
+            <input type="number" step="1" name="plant_life">
+          </div>
+          <div class="field">
+            <label>Currency</label>
+            <select name="currency">
+              <option value="USD" selected>$ USD</option>
+              <option value="INR">&#x20B9; INR</option>
+              <option value="EUR">&euro; EUR</option>
+              <option value="GBP">&pound; GBP</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-run">See Results &rarr;</button>
+    </form>
+
+    <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
+    </div>
+  </main>
+
+  <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

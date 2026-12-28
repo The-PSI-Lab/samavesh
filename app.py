@@ -129,6 +129,20 @@ def hx_maximum():
     return render_template("hx_maximum.html", subtypes=hx.HX_SUBTYPES)
 
 
+@app.route("/hx/minimum/financial", methods=["POST"])
+def hx_minimum_financial():
+    return render_template("hx_financial.html",
+                           back_route="hx_minimum",
+                           calc_route="calculate_hx_minimum")
+
+
+@app.route("/hx/maximum/financial", methods=["POST"])
+def hx_maximum_financial():
+    return render_template("hx_financial.html",
+                           back_route="hx_maximum",
+                           calc_route="calculate_hx_maximum")
+
+
 def _hx_financial():
     currency = request.form.get("currency", "USD")
     return {
