@@ -9,7 +9,7 @@
 </head>
 <body>
   <nav class="top-bar">
-    <a href="{{ url_for(back_route) }}" class="back-link">← Back</a>
+    <a href="{{ back_url }}" class="back-link">← Back</a>
     <span class="top-title">Heat Exchanger — Financial Analysis</span>
     <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
@@ -62,6 +62,12 @@
             <label>Operating Hours (h/yr)</label>
             <input type="number" step="any" name="operating_hours">
           </div>
+          {% if show_pump_efficiency %}
+          <div class="field">
+            <label>Pump Efficiency (%)</label>
+            <input type="number" step="any" name="pump_efficiency">
+          </div>
+          {% endif %}
           <div class="field">
             <label>Maintenance (% of TCI)</label>
             <input type="number" step="any" name="maintenance_pct">

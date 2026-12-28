@@ -3,3 +3,8 @@ __pycache__/
 *.pyo
 .env
 venv/
+book.pdf
+book_text.txt
+ch12.txt
+p415.txt
+page_415.png

@@ -1,6 +1,6 @@
 import math
 
-from flask import Flask, render_template, request, session
+from flask import Flask, render_template, request, session, url_for
 from tea_engine import (
     units,
     hx,
@@ -132,15 +132,30 @@ def hx_maximum():
 @app.route("/hx/minimum/financial", methods=["POST"])
 def hx_minimum_financial():
     return render_template("hx_financial.html",
-                           back_route="hx_minimum",
+                           back_url=url_for("hx_minimum"),
                            calc_route="calculate_hx_minimum")
 
 
 @app.route("/hx/maximum/financial", methods=["POST"])
 def hx_maximum_financial():
     return render_template("hx_financial.html",
-                           back_route="hx_maximum",
+                           back_url=url_for("hx_maximum"),
                            calc_route="calculate_hx_maximum")
+
+
+@app.route("/pump/financial", methods=["POST"])
+def pump_financial():
+    return render_template("hx_financial.html",
+                           back_url=url_for("analysis", eq_type="pump"),
+                           calc_route="calculate_pump")
+
+
+@app.route("/valve/financial", methods=["POST"])
+def valve_financial():
+    return render_template("hx_financial.html",
+                           back_url=url_for("analysis", eq_type="valve"),
+                           calc_route="calculate_valve",
+                           show_pump_efficiency=True)
 
 
 def _hx_financial():

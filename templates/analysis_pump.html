@@ -10,12 +10,22 @@
 <body>
   <nav class="top-bar">
     <a href="{{ url_for('equipment') }}" class="back-link">&#8592; Back</a>    <span class="top-title">Pump Analysis</span>
+    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
   <main class="container">
-    <form action="{{ url_for('calculate_pump') }}" method="POST" class="analysis-form">
+    <form action="{{ url_for('pump_financial') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="pump">
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specs</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Equipment ID</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Tag / ID</label>
+            <input type="text" name="tag_id" placeholder="e.g. P-101">
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">B</span><h3>Process Specs</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Flow Rate</label>
@@ -52,7 +62,7 @@
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">B</span><h3>Pump Details</h3></div>
+        <div class="panel-head"><span class="panel-tag">C</span><h3>Pump Details</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Pump Type</label>
@@ -89,78 +99,7 @@
           </div>
         </div>
       </div>
-            <div class="panel">
-        <div class="panel-head"><span class="panel-tag">C</span><h3>CAPEX</h3></div>
-        <div class="grid-3">
-          <div class="field">
-            <label>Equipment Purchase Cost ($)</label>
-            <input type="number" step="any" name="purchase_cost" required placeholder="e.g. 50000">
-          </div>
-          <div class="field">
-            <label>Bare Module Factor, F<sub>BM</sub></label>
-            <input type="number" step="any" name="bare_module_factor">
-          </div>
-          <div class="field">
-            <label>Contingency (% of CBM)</label>
-            <input type="number" step="any" name="contingency_pct">
-          </div>
-          <div class="field">
-            <label>Working Capital (% of FCI)</label>
-            <input type="number" step="any" name="working_capital_pct">
-          </div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><span class="panel-tag">O</span><h3>OPEX</h3></div>
-        <div class="grid-3">
-          <div class="field">
-            <label>Utility Cost ($/kWh)</label>
-            <div class="combo">
-              <input type="number" step="any" name="utility_cost">
-              <select name="utility_cost_unit"><option value="" disabled selected></option>
-<option value="$/kWh">$/kWh</option>
-<option value="$/MWh">$/MWh</option>
-<option value="$/GJ">$/GJ</option>
-<option value="$/lb steam">$/lb steam</option>
-<option value="$/gal">$/gal</option>
-<option value="$/lb">$/lb</option>
-<option value="$/kg">$/kg</option></select>
-            </div>
-          </div>
-          <div class="field">
-            <label>Operating Hours (h/yr)</label>
-            <input type="number" step="any" name="operating_hours">
-          </div>
-          <div class="field">
-            <label>Maintenance (% of TCI)</label>
-            <input type="number" step="any" name="maintenance_pct">
-          </div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><span class="panel-tag">F</span><h3>Financial Analysis</h3></div>
-        <div class="grid-3">
-          <div class="field">
-            <label>Discount Rate (%)</label>
-            <input type="number" step="any" name="discount_rate">
-          </div>
-          <div class="field">
-            <label>Plant Life (years)</label>
-            <input type="number" step="1" name="plant_life">
-          </div>
-          <div class="field">
-            <label>Currency</label>
-            <select name="currency">
-              <option value="" disabled selected></option>
-              <option value="USD">$ USD</option>
-              <option value="INR">&#x20B9; INR</option>
-              <option value="EUR">&euro; EUR</option>
-              <option value="GBP">&pound; GBP</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <button type="submit" class="btn-run">See Results &rarr;</button>
+      <button type="submit" class="btn-run">Next: Financial Analysis &rarr;</button>
     </form>
     <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
       <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
