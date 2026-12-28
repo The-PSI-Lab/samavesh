@@ -309,6 +309,29 @@ img { display: block; max-width: 100%; }
   overflow: hidden;
 }
 
+.top-bar .add-equipment {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(76, 200, 228, 0.35);
+  background: rgba(76, 200, 228, 0.08);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.top-bar .add-equipment:hover {
+  color: var(--fg);
+  border-color: var(--cyan);
+  background: rgba(76, 200, 228, 0.15);
+}
+
 .top-bar .project-badge {
   margin-left: auto;
   font-family: var(--font-mono);

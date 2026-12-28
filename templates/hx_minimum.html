@@ -11,6 +11,7 @@
   <nav class="top-bar">
     <a href="{{ url_for('analysis', eq_type='heat_exchanger') }}" class="back-link">← Heat Exchanger</a>
     <span class="top-title">Heat Exchanger — Preliminary Cost Estimation</span>
+    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
 
   <main class="container">
@@ -20,10 +21,19 @@
 
     <form action="{{ url_for('hx_minimum_financial') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment">
-      <input type="hidden" name="tag_id">
 
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">A</span><h3>Process Specifications</h3></div>
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Equipment ID</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Tag / ID</label>
+            <input type="text" name="tag_id" placeholder="e.g. E-101">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">B</span><h3>Process Specifications</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Heat Duty</label>
@@ -55,7 +65,7 @@
       </div>
 
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">B</span><h3>Equipment Specification</h3></div>
+        <div class="panel-head"><span class="panel-tag">C</span><h3>Equipment Specification</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Heat Transfer Area</label>

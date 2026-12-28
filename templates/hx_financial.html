@@ -11,6 +11,7 @@
   <nav class="top-bar">
     <a href="{{ url_for(back_route) }}" class="back-link">← Back</a>
     <span class="top-title">Heat Exchanger — Financial Analysis</span>
+    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
 
   <main class="container">
@@ -24,7 +25,7 @@
       {% endfor %}
 
       <div class="panel">
-        <div class="panel-head"><span class="panel-tag">C</span><h3>Financial Analysis</h3></div>
+        <div class="panel-head"><span class="panel-tag">D</span><h3>Financial Analysis</h3></div>
         <div class="grid-3">
           <div class="field">
             <label>Equipment Purchase Cost ($)</label>
@@ -85,11 +86,13 @@
         </div>
       </div>
 
-      <button type="submit" class="btn-run">See Results &rarr;</button>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <button type="submit" class="btn-run">See Results &rarr;</button>
+        <a href="{{ url_for('equipment') }}" class="btn-ghost">Add New Equipment</a>
+      </div>
     </form>
 
     <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
       <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
     </div>
   </main>
