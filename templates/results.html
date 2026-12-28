@@ -78,6 +78,7 @@
       <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
       <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.1f}".format(econ.simple_payback_years * 365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
       <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.1f}".format(econ.discounted_payback_years * 365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Minimum Selling Price (MSP)</td><td class="r">{% if msp %}{{ symbol }}{{ "{:,.2f}".format(msp) }}{% else %}TBD{% endif %}</td></tr>
       <tr><td class="l">Plant Life</td><td class="r">{{ plant_life }} years</td></tr>
     </table>
   </div>

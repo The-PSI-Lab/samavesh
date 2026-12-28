@@ -93,7 +93,7 @@
       </div>
 
       <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-        <button type="submit" class="btn-run">RUN TEA &rarr;</button>
+        <button type="submit" class="btn-run" id="run-tea-btn">RUN TEA &rarr;</button>
         <a href="{{ url_for('equipment') }}" class="btn-ghost">Add New Equipment</a>
       </div>
     </form>
@@ -104,6 +104,13 @@
   </main>
 
   <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
+<script>
+  document.querySelector(".analysis-form").addEventListener("submit", function () {
+    var btn = document.getElementById("run-tea-btn");
+    btn.disabled = true;
+    btn.textContent = "RUNNING…";
+  });
+</script>
 <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </body>
 </html>

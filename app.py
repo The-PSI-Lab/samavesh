@@ -615,7 +615,7 @@ def _run_tea(heat_duty_kw, purchase_cost, bare_module_factor, contingency_fracti
         "discount_sensitivity": sensitivity["discount"],
         "irr": econ.irr,
     }
-    return render_template("results.html", symbol=symbol, currency=currency, team=TEAM, project_id=session.get("project_id", ""), tag_id=request.form.get("tag_id", "N/A"), hx_type=hx_type, shell_material=shell_material, tube_material=tube_material, si=si_dict, capex=capex, opex=opex, econ=econ, rows=rows, plant_life=plant_life, chart_data=chart_data, design_checks=design_checks)
+    return render_template("results.html", symbol=symbol, currency=currency, team=TEAM, project_id=session.get("project_id", ""), tag_id=request.form.get("tag_id", "N/A"), hx_type=hx_type, shell_material=shell_material, tube_material=tube_material, si=si_dict, capex=capex, opex=opex, econ=econ, rows=rows, plant_life=plant_life, chart_data=chart_data, design_checks=design_checks, msp=None)
 
 
 @app.route("/calculate-distillation", methods=["POST"])
