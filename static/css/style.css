@@ -934,6 +934,22 @@ main, .footer, .marquee, .section, .cta {
   grid-template-columns: repeat(2, 240px);
   justify-content: center;
 }
+.eq-choice-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-bottom: 60px;
+}
+.eq-choice-row .eq-card { width: 240px; }
+.eq-choice-or {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--fg-muted);
+  letter-spacing: 0.1em;
+}
 .eq-card {
   background: var(--surface);
   border: 1px solid var(--border);

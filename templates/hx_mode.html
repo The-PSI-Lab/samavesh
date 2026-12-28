@@ -18,11 +18,12 @@
     <h2 class="page-title">Heat Exchanger Analysis</h2>
     <p class="page-subtitle">Choose the level of detail available for your analysis</p>
 
-    <div class="eq-grid eq-grid-center">
+    <div class="eq-choice-row">
       <a href="{{ url_for('hx_minimum') }}" class="eq-card">
         <div class="eq-icon">Σ</div>
         <h3>Preliminary Cost Estimation</h3>
       </a>
+      <span class="eq-choice-or">OR</span>
       <a href="{{ url_for('hx_maximum') }}" class="eq-card">
         <div class="eq-icon">⧉</div>
         <h3>Rigorous Cost Estimation</h3>
