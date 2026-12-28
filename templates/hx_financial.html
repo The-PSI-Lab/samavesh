@@ -16,12 +16,15 @@
 
   <main class="container">
     {% if error %}
-    <div class="warn">{{ error }}</div>
+    <div class="form-error">{{ error }}</div>
     {% endif %}
 
     <form action="{{ url_for(calc_route) }}" method="POST" class="analysis-form">
+      {% set fin_names = ['purchase_cost','bare_module_factor','contingency_pct','working_capital_pct','utility_cost','utility_cost_unit','operating_hours','pump_efficiency','maintenance_pct','discount_rate','plant_life','currency'] %}
       {% for k, v in request.form.items() %}
+      {% if k not in fin_names %}
       <input type="hidden" name="{{ k }}" value="{{ v }}">
+      {% endif %}
       {% endfor %}
 
       <div class="panel">
@@ -29,64 +32,64 @@
         <div class="grid-3">
           <div class="field">
             <label>Equipment Purchase Cost ($)</label>
-            <input type="number" step="any" name="purchase_cost">
+            <input type="number" step="any" name="purchase_cost" value="{{ request.form.get('purchase_cost', '') }}">
           </div>
           <div class="field">
             <label>Bare Module Factor, F<sub>BM</sub></label>
-            <input type="number" step="any" name="bare_module_factor">
+            <input type="number" step="any" name="bare_module_factor" value="{{ request.form.get('bare_module_factor', '') }}">
           </div>
           <div class="field">
             <label>Contingency (% of CBM)</label>
-            <input type="number" step="any" name="contingency_pct">
+            <input type="number" step="any" name="contingency_pct" value="{{ request.form.get('contingency_pct', '') }}">
           </div>
           <div class="field">
             <label>Working Capital (% of FCI)</label>
-            <input type="number" step="any" name="working_capital_pct">
+            <input type="number" step="any" name="working_capital_pct" value="{{ request.form.get('working_capital_pct', '') }}">
           </div>
           <div class="field">
             <label>Utility Cost ($/kWh)</label>
             <div class="combo">
-              <input type="number" step="any" name="utility_cost">
+              <input type="number" step="any" name="utility_cost" value="{{ request.form.get('utility_cost', '') }}">
               <select name="utility_cost_unit">
-                <option value="$/kWh" selected>$/kWh</option>
-                <option value="$/MWh">$/MWh</option>
-                <option value="$/GJ">$/GJ</option>
-                <option value="$/lb steam">$/lb steam</option>
-                <option value="$/gal">$/gal</option>
-                <option value="$/lb">$/lb</option>
-                <option value="$/kg">$/kg</option>
+                <option value="$/kWh" {% if request.form.get("utility_cost_unit","$/kWh")=="$/kWh" %}selected{% endif %}>$/kWh</option>
+                <option value="$/MWh" {% if request.form.get("utility_cost_unit")=="$/MWh" %}selected{% endif %}>$/MWh</option>
+                <option value="$/GJ" {% if request.form.get("utility_cost_unit")=="$/GJ" %}selected{% endif %}>$/GJ</option>
+                <option value="$/lb steam" {% if request.form.get("utility_cost_unit")=="$/lb steam" %}selected{% endif %}>$/lb steam</option>
+                <option value="$/gal" {% if request.form.get("utility_cost_unit")=="$/gal" %}selected{% endif %}>$/gal</option>
+                <option value="$/lb" {% if request.form.get("utility_cost_unit")=="$/lb" %}selected{% endif %}>$/lb</option>
+                <option value="$/kg" {% if request.form.get("utility_cost_unit")=="$/kg" %}selected{% endif %}>$/kg</option>
               </select>
             </div>
           </div>
           <div class="field">
             <label>Operating Hours (h/yr)</label>
-            <input type="number" step="any" name="operating_hours">
+            <input type="number" step="any" name="operating_hours" value="{{ request.form.get('operating_hours', '') }}">
           </div>
           {% if show_pump_efficiency %}
           <div class="field">
             <label>Pump Efficiency (%)</label>
-            <input type="number" step="any" name="pump_efficiency">
+            <input type="number" step="any" name="pump_efficiency" value="{{ request.form.get('pump_efficiency', '') }}">
           </div>
           {% endif %}
           <div class="field">
             <label>Maintenance (% of TCI)</label>
-            <input type="number" step="any" name="maintenance_pct">
+            <input type="number" step="any" name="maintenance_pct" value="{{ request.form.get('maintenance_pct', '') }}">
           </div>
           <div class="field">
             <label>Discount Rate (%)</label>
-            <input type="number" step="any" name="discount_rate">
+            <input type="number" step="any" name="discount_rate" value="{{ request.form.get('discount_rate', '') }}">
           </div>
           <div class="field">
             <label>Plant Life (years)</label>
-            <input type="number" step="1" name="plant_life">
+            <input type="number" step="1" name="plant_life" value="{{ request.form.get('plant_life', '') }}">
           </div>
           <div class="field">
             <label>Currency</label>
             <select name="currency">
-              <option value="USD" selected>$ USD</option>
-              <option value="INR">&#x20B9; INR</option>
-              <option value="EUR">&euro; EUR</option>
-              <option value="GBP">&pound; GBP</option>
+              <option value="USD" {% if request.form.get("currency","USD")=="USD" %}selected{% endif %}>$ USD</option>
+              <option value="INR" {% if request.form.get("currency")=="INR" %}selected{% endif %}>&#x20B9; INR</option>
+              <option value="EUR" {% if request.form.get("currency")=="EUR" %}selected{% endif %}>&euro; EUR</option>
+              <option value="GBP" {% if request.form.get("currency")=="GBP" %}selected{% endif %}>&pound; GBP</option>
             </select>
           </div>
         </div>
