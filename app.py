@@ -96,13 +96,18 @@ def equipment():
 def analysis(eq_type):
     if eq_type == "heat_exchanger":
         return render_template("hx_mode.html")
+    if eq_type in ("pump", "valve"):
+        return render_template(
+            "mode_picker.html",
+            eq_title=eq_type.title(),
+            pre_url=url_for(f"{eq_type}_preliminary"),
+            rig_url=url_for(f"{eq_type}_rigorous"))
     template_map = {
         "distillation_column": "analysis_distillation.html",
-        "pump": "analysis_pump.html",
+        "vessel": "analysis_vessel.html",
         "vessel": "analysis_vessel.html",
         "reactor": "analysis_reactor.html",
         "compressor": "analysis_compressor.html",
-        "valve": "analysis_valve.html",
         "kod": "analysis_kod.html",
         "dryer": "analysis_dryer.html",
         "adsorber": "analysis_adsorber.html",
@@ -147,21 +152,37 @@ def hx_maximum_financial():
                            calc_route="calculate_hx_maximum")
 
 
+@app.route("/pump/preliminary", endpoint="pump_preliminary")
+@app.route("/pump/rigorous", endpoint="pump_rigorous")
+def pump_mode_form():
+    return render_template("analysis_pump.html",
+                           mode=request.path.rsplit("/", 1)[-1])
+
+
+@app.route("/valve/preliminary", endpoint="valve_preliminary")
+@app.route("/valve/rigorous", endpoint="valve_rigorous")
+def valve_mode_form():
+    return render_template("analysis_valve.html",
+                           mode=request.path.rsplit("/", 1)[-1])
+
+
 @app.route("/pump/financial", methods=["POST"])
 def pump_financial():
+    mode = request.form.get("mode", "preliminary")
     return render_template("hx_financial.html",
                            page_title="Pump",
                            panel_tag="C",
-                           back_url=url_for("analysis", eq_type="pump"),
+                           back_url=url_for(f"pump_{mode}"),
                            calc_route="calculate_pump")
 
 
 @app.route("/valve/financial", methods=["POST"])
 def valve_financial():
+    mode = request.form.get("mode", "preliminary")
     return render_template("hx_financial.html",
                            page_title="Valve",
                            panel_tag="C",
-                           back_url=url_for("analysis", eq_type="valve"),
+                           back_url=url_for(f"valve_{mode}"),
                            calc_route="calculate_valve",
                            show_pump_efficiency=True)
 

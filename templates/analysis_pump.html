@@ -9,12 +9,13 @@
 </head>
 <body>
   <nav class="top-bar">
-    <a href="{{ url_for('equipment') }}" class="back-link">&#8592; Back</a>    <span class="top-title">Pump Analysis</span>
+    <a href="{{ url_for('analysis', eq_type='pump') }}" class="back-link">&#8592; Back</a>    <span class="top-title">Pump Analysis</span>
     <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
   <main class="container">
     <form action="{{ url_for('pump_financial') }}" method="POST" class="analysis-form">
       <input type="hidden" name="equipment" value="pump">
+      <input type="hidden" name="mode" value="{{ mode }}">
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">A</span><h3>Equipment ID</h3></div>
         <div class="grid-3">
