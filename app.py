@@ -1045,8 +1045,15 @@ def mock_mailbox():
 @app.route("/equipment-list")
 def equipment_list():
     items = session.get("equipment_list", [])
-    return jsonify([{k: v for k, v in e.items() if k not in ("flows", "form_data")}
-                    for e in items])
+    out = []
+    for e in items:
+        row = {k: v for k, v in e.items() if k not in ("flows", "form_data")}
+        for k in ("npv", "tci", "purchase_cost", "annual_benefit"):
+            v = row.get(k)
+            if isinstance(v, float) and not math.isfinite(v):
+                row[k] = None
+        out.append(row)
+    return jsonify(out)
 
 
 @app.route("/equipment-list/add", methods=["POST"])

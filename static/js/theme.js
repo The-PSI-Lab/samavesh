@@ -64,11 +64,14 @@
           html += '<div class="dash-empty">No equipment added yet.<br>Run TEA on any equipment to add it here.</div>';
         } else {
           items.forEach(function (e, idx) {
+            var parts = [];
+            if (e.tci > 0) parts.push("TCI " + fmtMoney(e.tci, e.symbol));
+            if (e.npv != null) parts.push("NPV " + fmtMoney(e.npv, e.symbol));
+            var sub = parts.length ? parts.join(" &middot; ") : "Pending &mdash; run TEA";
             html += '<a class="dash-item" href="/equipment-edit/' + idx + '">' +
               '<div class="dash-item-top"><span class="dash-tag">' + escapeHtml(e.tag) + '</span>' +
               '<span class="dash-name">' + escapeHtml(e.name) + '</span></div>' +
-              '<div class="dash-item-sub">TCI ' + fmtMoney(e.tci, e.symbol) +
-              ' &middot; NPV ' + (e.npv == null ? "—" : fmtMoney(e.npv, e.symbol)) + '</div>' +
+              '<div class="dash-item-sub">' + sub + '</div>' +
               '</a>';
           });
         }
