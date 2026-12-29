@@ -552,7 +552,8 @@ def calculate():
     _track_equipment(request.form.get("tag_id"),
                      request.form.get("hx_type", "Shell and Tube"),
                      purchase_cost, capex, opex, econ, plant_life,
-                     discount_rate, currency, symbol, flows)
+                     discount_rate, currency, symbol, flows,
+                     form_data=request.form)
 
     sensitivity = _build_sensitivity(
         capex=capex, opex=opex, plant_life=plant_life,
@@ -611,8 +612,10 @@ def calculate():
 
 
 def _track_equipment(equip_tag, name, purchase_cost, capex, opex, econ,
-                     plant_life, discount_rate, currency, symbol, flows):
+                     plant_life, discount_rate, currency, symbol, flows,
+                     form_data=None):
     equip_tag = equip_tag or "—"
+    form_data = dict(form_data or {})
     equip_list = session.setdefault("equipment_list", [])
     if equip_tag != "—":
         equip_list[:] = [e for e in equip_list
@@ -622,16 +625,18 @@ def _track_equipment(equip_tag, name, purchase_cost, capex, opex, econ,
         "name": name,
         "purchase_cost": purchase_cost,
         "tci": capex.tci,
-        "annual_benefit": opex.net_annual_benefit,
-        "npv": econ.npv,
-        "irr": econ.irr,
-        "payback": econ.simple_payback_years,
-        "discounted_payback": econ.discounted_payback_years,
+        "annual_benefit": opex.net_annual_benefit if opex else None,
+        "npv": econ.npv if econ else None,
+        "irr": econ.irr if econ else None,
+        "payback": econ.simple_payback_years if econ else None,
+        "discounted_payback": econ.discounted_payback_years if econ else None,
         "plant_life": plant_life,
         "discount_rate": discount_rate,
         "symbol": symbol,
         "currency": currency,
-        "flows": flows,
+        "flows": flows or [],
+        "form_data": form_data,
+        "endpoint": form_data.get("calc_route") or request.endpoint,
     })
     session.modified = True
 
@@ -643,7 +648,8 @@ def _run_tea(heat_duty_kw, purchase_cost, bare_module_factor, contingency_fracti
     flows = net_cash_flows(rows)
     econ = compute_economics(flows, capex.tci, opex.net_annual_benefit, discount_rate)
     _track_equipment(request.form.get("tag_id"), hx_type, purchase_cost, capex, opex,
-                     econ, plant_life, discount_rate, currency, symbol, flows)
+                     econ, plant_life, discount_rate, currency, symbol, flows,
+                     form_data=request.form)
     sensitivity = _build_sensitivity(capex, opex, plant_life, discount_rate, purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction, maintenance_fraction, opex.annual_energy_kwh, utility_cost_per_kwh)
     chart_data = {
         "currency": symbol,
@@ -1039,7 +1045,7 @@ def mock_mailbox():
 @app.route("/equipment-list")
 def equipment_list():
     items = session.get("equipment_list", [])
-    return jsonify([{k: v for k, v in e.items() if k != "flows"}
+    return jsonify([{k: v for k, v in e.items() if k not in ("flows", "form_data")}
                     for e in items])
 
 
@@ -1075,6 +1081,8 @@ def equipment_list_add():
         "symbol": symbol,
         "currency": currency,
         "flows": [],
+        "form_data": request.form.to_dict(),
+        "endpoint": request.form.get("calc_route"),
     })
     session.modified = True
     return redirect(url_for("equipment"))
@@ -1116,6 +1124,50 @@ def combined_results():
         total_tci=total_tci, total_benefit=total_benefit,
         total_purchase=sum(e["purchase_cost"] for e in items),
         team=TEAM, project_id=session.get("project_id", ""))
+
+
+_EDIT_META_KEYS = {"equipment", "mode", "equip_name", "calc_route"}
+
+
+@app.route("/equipment-edit/<int:i>", methods=["GET", "POST"])
+def equipment_edit(i):
+    items = session.get("equipment_list", [])
+    if i < 0 or i >= len(items):
+        return redirect(url_for("equipment"))
+    entry = items[i]
+    stored = entry.get("form_data") or {}
+
+    if request.method == "GET":
+        fields = [(k, v) for k, v in stored.items() if k not in _EDIT_META_KEYS]
+        meta = {k: stored.get(k, "") for k in _EDIT_META_KEYS}
+        return render_template("equipment_edit.html", entry=entry, index=i,
+                               fields=fields, meta=meta, error=None)
+
+    updated = dict(stored)
+    for k, v in request.form.items():
+        if k != "_edit_index":
+            updated[k] = v
+    fields = [(k, v) for k, v in updated.items() if k not in _EDIT_META_KEYS]
+    meta = {k: updated.get(k, "") for k in _EDIT_META_KEYS}
+
+    endpoint = entry.get("endpoint") or updated.get("calc_route")
+    if not endpoint or endpoint not in app.view_functions:
+        return render_template("equipment_edit.html", entry=entry, index=i,
+                               fields=fields, meta=meta,
+                               error="Cannot recalculate this equipment type."), 400
+
+    try:
+        with app.test_request_context(url_for(endpoint), method="POST",
+                                      data=updated) as ctx:
+            ctx.session.update(dict(session))
+            app.view_functions[endpoint]()
+        session["equipment_list"] = ctx.session.get(
+            "equipment_list", session.get("equipment_list", []))
+        session.modified = True
+        return redirect(url_for("combined_results"))
+    except Exception as e:
+        return render_template("equipment_edit.html", entry=entry, index=i,
+                               fields=fields, meta=meta, error=str(e)), 400
 
 
 if __name__ == "__main__":

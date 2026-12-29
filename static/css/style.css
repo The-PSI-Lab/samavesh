@@ -1289,3 +1289,6 @@ body.dash-open .top-bar { left: 240px; }
   body.dash-open { padding-left: 0 !important; }
   body.dash-open .top-bar { left: 0 !important; }
 }
+
+a.dash-item { display: block; color: inherit; }
+a.dash-item:hover { border-color: var(--amber); }

@@ -46,6 +46,7 @@
   function onEquipmentPages() {
     var p = location.pathname;
     return p === "/equipment" || p === "/combined-results" ||
+      p.indexOf("/equipment-edit") === 0 ||
       p.indexOf("/analysis") === 0 || p.indexOf("/hx/") === 0 ||
       p.indexOf("/pump/") === 0 || p.indexOf("/valve/") === 0;
   }
@@ -62,13 +63,13 @@
         if (!items.length) {
           html += '<div class="dash-empty">No equipment added yet.<br>Run TEA on any equipment to add it here.</div>';
         } else {
-          items.forEach(function (e) {
-            html += '<div class="dash-item">' +
+          items.forEach(function (e, idx) {
+            html += '<a class="dash-item" href="/equipment-edit/' + idx + '">' +
               '<div class="dash-item-top"><span class="dash-tag">' + escapeHtml(e.tag) + '</span>' +
               '<span class="dash-name">' + escapeHtml(e.name) + '</span></div>' +
               '<div class="dash-item-sub">TCI ' + fmtMoney(e.tci, e.symbol) +
-              ' &middot; NPV ' + fmtMoney(e.npv, e.symbol) + '</div>' +
-              '</div>';
+              ' &middot; NPV ' + (e.npv == null ? "—" : fmtMoney(e.npv, e.symbol)) + '</div>' +
+              '</a>';
           });
         }
         html += '<a class="dash-combined" href="/combined-results">Combined Results &rarr;</a>' +
