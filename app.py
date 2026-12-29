@@ -1126,11 +1126,25 @@ def combined_results():
     symbol = items[0].get("symbol", "$")
     currency = items[0].get("currency", "USD")
 
+    cumulative = []
+    run = 0.0
+    for f in total_flows:
+        run += f
+        cumulative.append(run)
+    chart_data = {
+        "years": list(range(len(total_flows))),
+        "net": total_flows,
+        "cumulative": cumulative,
+        "tci_by_item": [{"tag": e["tag"], "name": e["name"], "tci": e["tci"]}
+                        for e in items],
+    }
+
     return render_template(
         "combined_results.html",
         items=items, econ=econ, symbol=symbol, currency=currency,
         total_tci=total_tci, total_benefit=total_benefit,
         total_purchase=sum(e["purchase_cost"] for e in items),
+        chart_data=chart_data,
         team=TEAM, project_id=session.get("project_id", ""))
 
 

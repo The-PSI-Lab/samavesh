@@ -2,89 +2,168 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Combined Results | S.A.M.A.V.E.S.H.</title>
-  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <title>Combined Project Results | S.A.M.A.V.E.S.H.</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #fff; color: #000; padding: 30px; }
+    .page { max-width: 900px; margin: 0 auto; }
+
+    .rpt-header { background: #0f1b2d; padding: 20px 24px; margin-bottom: 20px; text-align: center; }
+    .rpt-header .logo-title { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 6px; }
+    .rpt-header .logo-title img { height: 46px; width: auto; border-radius: 4px; }
+    .rpt-header .logo-title h1 { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: 2px; }
+    .rpt-header .sub { font-size: 10px; font-weight: 600; color: #8ab4f8; letter-spacing: 0.8px; text-transform: uppercase; }
+
+    .rpt-section { margin-bottom: 16px; }
+    .rpt-section-title { font-size: 13px; font-weight: 700; background: #000; color: #fff; padding: 3px 10px; display: inline-block; margin-bottom: 4px; letter-spacing: 0.3px; }
+
+    table.rpt { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.rpt td { border: 1px solid #000; padding: 5px 12px; }
+    table.rpt td.l { text-align: left; font-weight: 500; }
+    table.rpt td.r { text-align: right; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+    table.rpt td.c { text-align: center; }
+    table.rpt tr td:first-child { white-space: nowrap; }
+    table.rpt tr.total td { background: #f5f5f5; font-weight: 700; }
+
+    .rpt-info { border: 1.5px solid #000; padding: 8px 12px; margin-bottom: 14px; font-size: 11px; }
+    .rpt-info .row { display: flex; }
+    .rpt-info .row span { flex: 1; }
+    .rpt-info .label { font-weight: 700; }
+
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .chart-box { border: 1px solid #000; padding: 6px; min-height: 300px; }
+    .chart-box > div { width: 100%; height: 280px; }
+
+    .actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 7px 18px; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; font-weight: 600; border: 1.5px solid #000; cursor: pointer; text-decoration: none; display: inline-block; background: #fff; color: #000; }
+    .btn:hover { background: #000; color: #fff; }
+
     @media print {
-      .top-bar, #eq-dash, .action-row, .page-footer, .dash-combined, .dash-clear { display: none !important; }
-      body.dash-open { padding-left: 0 !important; }
-      body.dash-open .top-bar { left: 0 !important; }
-      .container { padding: 0 !important; }
-      .panel { break-inside: avoid; }
+      @page { margin: 15mm; }
+      body { padding: 0; }
+      .actions { display: none !important; }
+      .chart-box { break-inside: avoid; }
     }
   </style>
 </head>
 <body>
-  <nav class="top-bar">
-    <a href="{{ url_for('equipment') }}" class="back-link">&larr; Equipment</a>
-    <span class="top-title">Combined Project Results</span>
-    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
-  </nav>
+<div class="page">
 
-  <main class="container">
-    <h2 class="page-title">Combined Project Results</h2>
-    <p class="page-subtitle">{% if project_id %}Project {{ project_id }} &middot; {% endif %}{{ items|length }} equipment item{{ 's' if items|length != 1 }}</p>
+  <div class="rpt-header">
+    <div class="logo-title"><h1>S.A.M.A.V.E.S.H.</h1></div>
+    <div class="sub">Sustainability Assessment &middot; Mass-Energy Valuation &amp; Economic Simulation Hub</div>
+  </div>
 
-    <div class="panel">
-      <div class="panel-head"><span class="panel-tag">E</span><h3>Equipment Summary</h3></div>
-      <table class="data-table" style="width:100%; border-collapse:collapse;">
-        <thead>
-          <tr><th>Tag</th><th>Equipment</th><th>Purchase Cost</th><th>TCI</th><th>Net Annual Benefit</th><th>NPV</th><th>IRR</th><th>Payback</th></tr>
-        </thead>
-        <tbody>
-          {% for e in items %}
-          <tr>
-            <td>{{ e.tag }}</td>
-            <td>{{ e.name }}</td>
-            <td>{{ e.symbol }}{{ "{:,.0f}".format(e.purchase_cost) }}</td>
-            <td>{{ e.symbol }}{{ "{:,.0f}".format(e.tci) }}</td>
-            <td>{{ e.symbol }}{{ "{:,.0f}".format(e.annual_benefit) if e.annual_benefit is not none else "—" }}</td>
-            <td>{{ e.symbol }}{{ "{:,.0f}".format(e.npv) if e.npv is not none else "—" }}</td>
-            <td>{% if e.irr %}{{ "{:.1f}".format(e.irr*100) }}%{% else %}N/A{% endif %}</td>
-            <td>{% if e.payback %}{% if e.payback < 1 %}{{ "{:.0f}".format(e.payback*365) }} d{% else %}{{ "{:.2f}".format(e.payback) }} yr{% endif %}{% else %}N/A{% endif %}</td>
-          </tr>
-          {% endfor %}
-          <tr class="total">
-            <td colspan="2">TOTAL</td>
-            <td>{{ symbol }}{{ "{:,.0f}".format(total_purchase) }}</td>
-            <td>{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td>
-            <td>{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td>
-            <td colspan="3"></td>
-          </tr>
-        </tbody>
-      </table>
+  <div class="rpt-info">
+    <div class="row">
+      <span><span class="label">Project ID</span> &nbsp; {% if project_id %}{{ project_id }}{% else %}-{% endif %}</span>
+      <span><span class="label">Equipment Items</span> &nbsp; {{ items|length }}</span>
+      <span><span class="label">Currency</span> &nbsp; {{ currency }}</span>
     </div>
+  </div>
 
-    <div class="panel">
-      <div class="panel-head"><span class="panel-tag">F</span><h3>Combined Economics</h3></div>
+  <!-- 1. EQUIPMENT SUMMARY -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">1. Equipment Summary</div>
+    <table class="rpt">
+      <tr>
+        <td class="c" style="font-weight:700;">Tag</td>
+        <td class="c" style="font-weight:700;">Equipment</td>
+        <td class="c" style="font-weight:700;">Purchase Cost</td>
+        <td class="c" style="font-weight:700;">TCI</td>
+        <td class="c" style="font-weight:700;">Net Annual Benefit</td>
+        <td class="c" style="font-weight:700;">NPV</td>
+        <td class="c" style="font-weight:700;">IRR</td>
+        <td class="c" style="font-weight:700;">Payback</td>
+      </tr>
+      {% for e in items %}
+      <tr>
+        <td class="c">{{ e.tag }}</td>
+        <td class="l">{{ e.name }}</td>
+        <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.purchase_cost) }}</td>
+        <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.tci) }}</td>
+        <td class="r">{% if e.annual_benefit is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.annual_benefit) }}{% else %}—{% endif %}</td>
+        <td class="r">{% if e.npv is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.npv) }}{% else %}—{% endif %}</td>
+        <td class="r">{% if e.irr %}{{ "{:.1f}".format(e.irr*100) }}%{% else %}N/A{% endif %}</td>
+        <td class="r">{% if e.payback %}{% if e.payback < 1 %}{{ "{:.0f}".format(e.payback*365) }} d{% else %}{{ "{:.2f}".format(e.payback) }} yr{% endif %}{% else %}N/A{% endif %}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total">
+        <td class="c" colspan="2">TOTAL</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_purchase) }}</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td>
+        <td class="r" colspan="3"></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 2. COMBINED ECONOMICS -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">2. Combined Economics</div>
+    <table class="rpt">
+      <tr><td class="l">Total Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td></tr>
+      <tr><td class="l">Combined Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
       {% if econ %}
-      <table class="data-table" style="width:100%; border-collapse:collapse;">
-        <tbody>
-          <tr><td style="padding:10px 14px;">Total Capital Investment</td><td style="padding:10px 14px; text-align:right; font-weight:700;">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td></tr>
-          <tr><td style="padding:10px 14px;">Combined Net Annual Benefit</td><td style="padding:10px 14px; text-align:right; font-weight:700;">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
-          <tr><td style="padding:10px 14px;">Net Present Value (NPV)</td><td style="padding:10px 14px; text-align:right; font-weight:700;">{{ symbol }}{{ "{:,.0f}".format(econ.npv) }}</td></tr>
-          <tr><td style="padding:10px 14px;">Internal Rate of Return (IRR)</td><td style="padding:10px 14px; text-align:right; font-weight:700;">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
-          <tr><td style="padding:10px 14px;">Simple Payback Period</td><td style="padding:10px 14px; text-align:right; font-weight:700;">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.0f}".format(econ.simple_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
-          <tr><td style="padding:10px 14px;">Discounted Payback Period</td><td style="padding:10px 14px; text-align:right; font-weight:700;">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.0f}".format(econ.discounted_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
-        </tbody>
-      </table>
+      <tr><td class="l">Net Present Value (NPV)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(econ.npv) }}</td></tr>
+      <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.0f}".format(econ.simple_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.0f}".format(econ.discounted_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
       {% else %}
-      <p style="padding:10px 14px; color:var(--fg-muted); font-size:0.88rem;">Run TEA on the added equipment to see combined economics.</p>
+      <tr><td class="l" colspan="2" style="text-align:center;">Run TEA on the added equipment to see combined economics.</td></tr>
       {% endif %}
-    </div>
+    </table>
+  </div>
 
-    <div class="action-row" style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-      <button type="button" class="btn-run" onclick="window.print()">PDF / Print &rarr;</button>
-      <a href="{{ url_for('equipment') }}" class="btn-ghost">&larr; Add More Equipment</a>
-      <form method="POST" action="{{ url_for('clear_equipment_list') }}" onsubmit="return confirm('Clear all added equipment?')">
-        <button type="submit" class="btn-ghost">Clear Equipment List</button>
-      </form>
+  <!-- 3. CHARTS -->
+  {% if econ %}
+  <div class="rpt-section">
+    <div class="rpt-section-title">3. Visualisation</div>
+    <div class="chart-grid">
+      <div class="chart-box"><div id="chart-cashflow"></div></div>
+      <div class="chart-box"><div id="chart-tci"></div></div>
     </div>
-  </main>
+  </div>
+  {% endif %}
 
-  <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
-<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <div class="actions">
+    <button onclick="window.print()" class="btn">PDF / Print</button>
+    <a href="{{ url_for('equipment') }}" class="btn">&larr; Add More Equipment</a>
+    <form method="POST" action="{{ url_for('clear_equipment_list') }}" style="display:inline;" onsubmit="return confirm('Clear all added equipment?')">
+      <button type="submit" class="btn">Clear Equipment List</button>
+    </form>
+  </div>
+
+</div>
+
+{% if econ %}
+<script>
+  var years = {{ chart_data.years | tojson }};
+  var net = {{ chart_data.net | tojson }};
+  var cum = {{ chart_data.cumulative | tojson }};
+  var tciItems = {{ chart_data.tci_by_item | tojson }};
+  var sym = {{ symbol | tojson }};
+
+  Plotly.newPlot("chart-cashflow", [
+    { x: years, y: net, name: "Net Cash Flow", type: "bar", marker: { color: "#f7a325" } },
+    { x: years, y: cum, name: "Cumulative", type: "scatter", mode: "lines+markers", line: { color: "#0f1b2d", width: 2 } }
+  ], {
+    title: { text: "Combined Cash Flow (" + sym + ")", font: { size: 13 } },
+    xaxis: { title: "Year" }, yaxis: { title: sym },
+    margin: { t: 40, b: 40, l: 60, r: 20 }, height: 280, legend: { orientation: "h", y: -0.25 }
+  }, { displayModeBar: false, responsive: true });
+
+  Plotly.newPlot("chart-tci", [{
+    x: tciItems.map(function (d) { return d.tag === "—" ? d.name : d.tag + " — " + d.name; }),
+    y: tciItems.map(function (d) { return d.tci; }),
+    type: "bar", marker: { color: "#0f1b2d" }
+  }], {
+    title: { text: "TCI by Equipment (" + sym + ")", font: { size: 13 } },
+    yaxis: { title: sym },
+    margin: { t: 40, b: 60, l: 60, r: 20 }, height: 280
+  }, { displayModeBar: false, responsive: true });
+</script>
+{% endif %}
 </body>
 </html>
