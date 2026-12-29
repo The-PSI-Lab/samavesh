@@ -1144,6 +1144,29 @@ def clear_equipment_list():
     return redirect(url_for("equipment"))
 
 
+_FIN_FORM_KEYS = {
+    "equipment", "mode", "equip_name", "calc_route", "tag_id",
+    "purchase_cost", "bare_module_factor", "contingency_pct",
+    "working_capital_pct", "utility_cost", "utility_cost_unit",
+    "operating_hours", "maintenance_pct", "discount_rate", "plant_life",
+    "currency", "pump_efficiency", "_edit_index",
+}
+
+
+def _spec_fields(form_data):
+    fd = form_data or {}
+    rows = []
+    for k, v in fd.items():
+        if k in _FIN_FORM_KEYS or k.endswith("_unit"):
+            continue
+        if not str(v).strip():
+            continue
+        unit = fd.get(k + "_unit", "")
+        label = k.replace("_", " ").title()
+        rows.append((label, f"{v} {unit}".strip()))
+    return rows
+
+
 def _hydrate_pending(items):
     """Run stored form_data through each entry's calc endpoint so pending
     (dashboard-only) entries get full economics. Mutates items in place."""
@@ -1178,6 +1201,8 @@ def combined_results():
     if _hydrate_pending(items):
         session["equipment_list"] = items
         session.modified = True
+    for e in items:
+        e["spec_fields"] = _spec_fields(e.get("form_data"))
 
     max_len = max(len(e.get("flows") or []) for e in items)
     total_flows = []

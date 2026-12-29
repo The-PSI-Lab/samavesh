@@ -92,13 +92,15 @@
     {
       type: "scatter", mode: "lines+markers", name: "Utility cost",
       x: s.pct_changes, y: s.utility,
-      line: { color: GREEN, width: 2 },
+      line: { color: GREEN, width: 2.5 },
+      marker: { color: GREEN, size: 7, symbol: "circle" },
       hovertemplate: "%{x:+d}% utility<br>NPV " + cur + "%{y:,.0f}<extra></extra>"
     },
     {
       type: "scatter", mode: "lines+markers", name: "Purchase cost",
       x: s.pct_changes, y: s.purchase,
-      line: { color: BLUE, width: 2 },
+      line: { color: BLUE, width: 2.5, dash: "dash" },
+      marker: { color: BLUE, size: 7, symbol: "diamond" },
       hovertemplate: "%{x:+d}% purchase<br>NPV " + cur + "%{y:,.0f}<extra></extra>"
     }
   ], layout({

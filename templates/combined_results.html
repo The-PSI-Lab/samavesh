@@ -85,7 +85,7 @@
 
   <!-- 2. CAPEX BUILD-UP -->
   <div class="rpt-section">
-    <div class="rpt-section-title">2. CAPEX Build-up</div>
+    <div class="rpt-section-title">2. CAPEX</div>
     <table class="rpt">
       <tr><td class="l">Equipment Purchase Cost</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_purchase) }}</td></tr>
       <tr><td class="l">Bare Module Factor (F<sub>BM</sub>)</td><td class="r">{{ "{:.3f}".format(bmf) }}</td></tr>
@@ -99,7 +99,7 @@
 
   <!-- 3. OPEX (ANNUAL) -->
   <div class="rpt-section">
-    <div class="rpt-section-title">3. OPEX (Annual)</div>
+    <div class="rpt-section-title">3. OPEX</div>
     <table class="rpt">
       <tr><td class="l">Annual Energy Recovered</td><td class="r">{{ "{:,.0f}".format(energy_kwh) }} kWh</td></tr>
       <tr><td class="l">Utility Cost (avg)</td><td class="r">{{ symbol }}{{ "{:.4f}".format(utility_avg) }}/kWh</td></tr>
@@ -109,37 +109,19 @@
     </table>
   </div>
 
-  <!-- 4. DESIGN INPUTS / EQUIPMENT SUMMARY -->
+  <!-- 4. DESIGN INPUTS -->
   <div class="rpt-section">
     <div class="rpt-section-title">4. Design Inputs</div>
-    <table class="rpt">
-      <tr>
-        <td class="c" style="font-weight:700;">Tag</td>
-        <td class="c" style="font-weight:700;">Equipment</td>
-        <td class="c" style="font-weight:700;">Purchase Cost</td>
-        <td class="c" style="font-weight:700;">TCI</td>
-        <td class="c" style="font-weight:700;">NPV</td>
-        <td class="c" style="font-weight:700;">IRR</td>
-        <td class="c" style="font-weight:700;">Payback</td>
-      </tr>
-      {% for e in items %}
-      <tr>
-        <td class="c">{{ e.tag }}</td>
-        <td class="l">{{ e.name }}</td>
-        <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.purchase_cost) }}</td>
-        <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.tci) }}</td>
-        <td class="r">{% if e.npv is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.npv) }}{% else %}&mdash;{% endif %}</td>
-        <td class="r">{% if e.irr %}{{ "{:.1f}".format(e.irr*100) }}%{% else %}N/A{% endif %}</td>
-        <td class="r">{% if e.payback %}{% if e.payback < 1 %}{{ "{:.1f}".format(e.payback*365) }} d{% else %}{{ "{:.2f}".format(e.payback) }} yr{% endif %}{% else %}N/A{% endif %}</td>
-      </tr>
+    {% for e in items %}
+    <div style="font-weight:700; font-size:12px; margin: 10px 0 4px;">{{ e.tag }} &mdash; {{ e.name }}</div>
+    <table class="rpt" style="margin-bottom:8px;">
+      {% for label, value in e.spec_fields %}
+      <tr><td class="l">{{ label }}</td><td class="r">{{ value }}</td></tr>
+      {% else %}
+      <tr><td class="l" colspan="2" style="text-align:center;">No design inputs stored.</td></tr>
       {% endfor %}
-      <tr class="total">
-        <td class="c" colspan="2">TOTAL</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_purchase) }}</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td>
-        <td class="r" colspan="3"></td>
-      </tr>
     </table>
+    {% endfor %}
   </div>
 
   <!-- 5. CASH FLOW SCHEDULE -->
