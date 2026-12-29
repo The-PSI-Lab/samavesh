@@ -117,6 +117,7 @@
   </div>
 
   <!-- 4. DESIGN INPUTS -->
+  {% if 'Heat Exchanger' in hx_type %}
   <div class="rpt-section">
     <div class="rpt-section-title">4. Design Inputs</div>
     <table class="rpt">
@@ -130,6 +131,7 @@
       <tr><td class="l">Design Temperature</td><td class="r">{{ "{:,.2f}".format(si.temp_k) }} K</td></tr>
     </table>
   </div>
+  {% endif %}
 
   <!-- 5. CASH FLOW -->
   <div class="rpt-section">

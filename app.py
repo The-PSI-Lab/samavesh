@@ -638,6 +638,14 @@ def _track_equipment(equip_tag, name, purchase_cost, capex, opex, econ,
         "flows": flows or [],
         "form_data": form_data,
         "endpoint": form_data.get("calc_route") or request.endpoint,
+        "bmc": capex.bare_module_cost,
+        "contingency_cost": capex.contingency_cost,
+        "working_capital": capex.working_capital,
+        "fci": capex.fci,
+        "energy_kwh": opex.annual_energy_kwh if opex else None,
+        "savings": opex.annual_savings if opex else None,
+        "maintenance_cost": opex.maintenance_cost if opex else None,
+        "utility_per_kwh": opex.utility_cost_per_kwh if opex else None,
     })
     session.modified = True
 
@@ -1091,6 +1099,14 @@ def equipment_list_add():
         "flows": [],
         "form_data": request.form.to_dict(),
         "endpoint": request.form.get("calc_route"),
+        "bmc": capex.bare_module_cost,
+        "contingency_cost": capex.contingency_cost,
+        "working_capital": capex.working_capital,
+        "fci": capex.fci,
+        "energy_kwh": None,
+        "savings": None,
+        "maintenance_cost": None,
+        "utility_per_kwh": None,
     })
     session.modified = True
     return redirect(url_for("equipment"))
@@ -1131,6 +1147,41 @@ def combined_results():
     for f in total_flows:
         run += f
         cumulative.append(run)
+
+    def s(key):
+        return sum(e.get(key) or 0.0 for e in items)
+
+    capex_totals = {
+        "purchase": s("purchase_cost"),
+        "installation": sum((e.get("bmc") or 0.0) - (e.get("purchase_cost") or 0.0)
+                            for e in items),
+        "contingency": s("contingency_cost"),
+        "fci": s("fci"),
+        "working_capital": s("working_capital"),
+    }
+    opex_totals = {
+        "energy_kwh": s("energy_kwh"),
+        "savings": s("savings"),
+        "maintenance": s("maintenance_cost"),
+        "net_benefit": total_benefit,
+    }
+
+    max_year = max([len(e.get("flows") or []) - 1 for e in items] + [0])
+    cf_rows = []
+    cum = 0.0
+    for y in range(max_year + 1):
+        inv = -total_tci if y == 0 else 0.0
+        ben = 0.0
+        if y > 0:
+            for e in items:
+                life = e.get("plant_life") or 0
+                if e.get("annual_benefit") is not None and y <= life:
+                    ben += e["annual_benefit"]
+        net = inv + ben
+        cum += net
+        cf_rows.append({"year": y, "investment": inv, "benefit": ben,
+                        "net": net, "cumulative": cum})
+
     chart_data = {
         "years": list(range(len(total_flows))),
         "net": total_flows,
@@ -1144,6 +1195,7 @@ def combined_results():
         items=items, econ=econ, symbol=symbol, currency=currency,
         total_tci=total_tci, total_benefit=total_benefit,
         total_purchase=sum(e["purchase_cost"] for e in items),
+        capex_totals=capex_totals, opex_totals=opex_totals, cf_rows=cf_rows,
         chart_data=chart_data,
         team=TEAM, project_id=session.get("project_id", ""))
 

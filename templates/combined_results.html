@@ -63,16 +63,55 @@
     </div>
   </div>
 
-  <!-- 1. EQUIPMENT SUMMARY -->
+  <!-- 1. ECONOMIC SUMMARY -->
   <div class="rpt-section">
-    <div class="rpt-section-title">1. Equipment Summary</div>
+    <div class="rpt-section-title">1. Economic Summary</div>
+    <table class="rpt">
+      {% if econ %}
+      <tr><td class="l">Net Present Value (NPV)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(econ.npv) }}</td></tr>
+      <tr><td class="l">Combined Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
+      <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.0f}".format(econ.simple_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.0f}".format(econ.discounted_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      {% else %}
+      <tr><td class="l" colspan="2" style="text-align:center;">Run TEA on the added equipment to see combined economics.</td></tr>
+      {% endif %}
+    </table>
+  </div>
+
+  <!-- 2. CAPEX BUILD-UP -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">2. CAPEX Build-up</div>
+    <table class="rpt">
+      <tr><td class="l">Total Equipment Purchase Cost</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.purchase) }}</td></tr>
+      <tr><td class="l">Installation (Bare Module Cost &minus; Purchase)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.installation) }}</td></tr>
+      <tr><td class="l">Contingency</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.contingency) }}</td></tr>
+      <tr><td class="l">Fixed Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.fci) }}</td></tr>
+      <tr><td class="l">Working Capital</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.working_capital) }}</td></tr>
+      <tr style="font-weight:700;border-top:2px solid #000;"><td class="l" style="font-weight:700;">Total Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td></tr>
+    </table>
+  </div>
+
+  <!-- 3. OPEX (ANNUAL) -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">3. OPEX (Annual)</div>
+    <table class="rpt">
+      <tr><td class="l">Annual Energy Recovered</td><td class="r">{{ "{:,.0f}".format(opex_totals.energy_kwh) }} kWh</td></tr>
+      <tr><td class="l">Gross Annual Savings</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex_totals.savings) }}</td></tr>
+      <tr><td class="l">Maintenance</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex_totals.maintenance) }}</td></tr>
+      <tr style="font-weight:700;border-top:2px solid #000;"><td class="l" style="font-weight:700;">Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex_totals.net_benefit) }}</td></tr>
+    </table>
+  </div>
+
+  <!-- 4. DESIGN INPUTS / EQUIPMENT SUMMARY -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">4. Design Inputs</div>
     <table class="rpt">
       <tr>
         <td class="c" style="font-weight:700;">Tag</td>
         <td class="c" style="font-weight:700;">Equipment</td>
         <td class="c" style="font-weight:700;">Purchase Cost</td>
         <td class="c" style="font-weight:700;">TCI</td>
-        <td class="c" style="font-weight:700;">Net Annual Benefit</td>
         <td class="c" style="font-weight:700;">NPV</td>
         <td class="c" style="font-weight:700;">IRR</td>
         <td class="c" style="font-weight:700;">Payback</td>
@@ -83,7 +122,6 @@
         <td class="l">{{ e.name }}</td>
         <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.purchase_cost) }}</td>
         <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.tci) }}</td>
-        <td class="r">{% if e.annual_benefit is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.annual_benefit) }}{% else %}—{% endif %}</td>
         <td class="r">{% if e.npv is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.npv) }}{% else %}—{% endif %}</td>
         <td class="r">{% if e.irr %}{{ "{:.1f}".format(e.irr*100) }}%{% else %}N/A{% endif %}</td>
         <td class="r">{% if e.payback %}{% if e.payback < 1 %}{{ "{:.0f}".format(e.payback*365) }} d{% else %}{{ "{:.2f}".format(e.payback) }} yr{% endif %}{% else %}N/A{% endif %}</td>
@@ -93,33 +131,32 @@
         <td class="c" colspan="2">TOTAL</td>
         <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_purchase) }}</td>
         <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td>
         <td class="r" colspan="3"></td>
       </tr>
     </table>
   </div>
 
-  <!-- 2. COMBINED ECONOMICS -->
+  <!-- 5. CASH FLOW SCHEDULE -->
   <div class="rpt-section">
-    <div class="rpt-section-title">2. Combined Economics</div>
+    <div class="rpt-section-title">5. Cash Flow Schedule</div>
     <table class="rpt">
-      <tr><td class="l">Total Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td></tr>
-      <tr><td class="l">Combined Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
-      {% if econ %}
-      <tr><td class="l">Net Present Value (NPV)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(econ.npv) }}</td></tr>
-      <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
-      <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.0f}".format(econ.simple_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
-      <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.0f}".format(econ.discounted_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
-      {% else %}
-      <tr><td class="l" colspan="2" style="text-align:center;">Run TEA on the added equipment to see combined economics.</td></tr>
-      {% endif %}
+      <tr style="font-weight:700;border-bottom:2px solid #000;"><td class="c">Year</td><td class="r">Investment</td><td class="r">Benefit</td><td class="r">Net Flow</td><td class="r">Cumulative</td></tr>
+      {% for r in cf_rows %}
+      <tr>
+        <td class="c">{{ r.year }}</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.investment) }}</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.benefit) }}</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.net) }}</td>
+        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.cumulative) }}</td>
+      </tr>
+      {% endfor %}
     </table>
   </div>
 
-  <!-- 3. CHARTS -->
+  <!-- 6. VISUALISATION -->
   {% if econ %}
   <div class="rpt-section">
-    <div class="rpt-section-title">3. Visualisation</div>
+    <div class="rpt-section-title">6. Visualisation</div>
     <div class="chart-grid">
       <div class="chart-box"><div id="chart-cashflow"></div></div>
       <div class="chart-box"><div id="chart-tci"></div></div>
