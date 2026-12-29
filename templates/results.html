@@ -69,6 +69,11 @@
     <div class="row"><span><span class="label">Shell</span> &nbsp; {{ shell_material }}</span><span><span class="label">Tube</span> &nbsp; {{ tube_material }}</span><span><span class="label">Currency</span> &nbsp; {{ currency }}</span></div>
   </div>
 
+  <div style="border:1px solid #bcd; background:#eef6ee; border-radius:6px; padding:10px 16px; margin:0 0 18px; font-size:0.85rem; color:#1d5c2e;">
+    &#10003; <strong>{{ tag_id }}</strong> ({{ hx_type }}) added to project equipment &nbsp;&mdash;&nbsp;
+    <a href="{{ url_for('combined_results') }}" style="color:#1d5c2e; font-weight:700; text-decoration:underline;">View Combined Results</a>
+  </div>
+
   <!-- 1. ECONOMIC SUMMARY -->
   <div class="rpt-section">
     <div class="rpt-section-title">1. Economic Summary</div>

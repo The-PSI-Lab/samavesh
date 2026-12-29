@@ -1,6 +1,6 @@
 import math
 
-from flask import Flask, render_template, request, session, url_for
+from flask import Flask, render_template, request, session, url_for, jsonify, redirect
 from tea_engine import (
     units,
     hx,
@@ -545,6 +545,11 @@ def calculate():
     flows = net_cash_flows(rows)
     econ = compute_economics(flows, capex.tci, opex.net_annual_benefit, discount_rate)
 
+    _track_equipment(request.form.get("tag_id"),
+                     request.form.get("hx_type", "Shell and Tube"),
+                     purchase_cost, capex, opex, econ, plant_life,
+                     discount_rate, currency, symbol, flows)
+
     sensitivity = _build_sensitivity(
         capex=capex, opex=opex, plant_life=plant_life,
         discount_rate=discount_rate, purchase_cost=purchase_cost,
@@ -601,12 +606,40 @@ def calculate():
     )
 
 
+def _track_equipment(equip_tag, name, purchase_cost, capex, opex, econ,
+                     plant_life, discount_rate, currency, symbol, flows):
+    equip_tag = equip_tag or "—"
+    equip_list = session.setdefault("equipment_list", [])
+    if equip_tag != "—":
+        equip_list[:] = [e for e in equip_list
+                         if not (e["tag"] == equip_tag and e["name"] == name)]
+    equip_list.append({
+        "tag": equip_tag,
+        "name": name,
+        "purchase_cost": purchase_cost,
+        "tci": capex.tci,
+        "annual_benefit": opex.net_annual_benefit,
+        "npv": econ.npv,
+        "irr": econ.irr,
+        "payback": econ.simple_payback_years,
+        "discounted_payback": econ.discounted_payback_years,
+        "plant_life": plant_life,
+        "discount_rate": discount_rate,
+        "symbol": symbol,
+        "currency": currency,
+        "flows": flows,
+    })
+    session.modified = True
+
+
 def _run_tea(heat_duty_kw, purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction, maintenance_fraction, plant_life, discount_rate, operating_hours, utility_cost_per_kwh, currency, symbol, hx_type, shell_material, tube_material, si_dict, design_checks=None):
     capex = compute_capex(purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction)
     opex = compute_opex(heat_duty_kw, operating_hours, utility_cost_per_kwh, capex.tci, maintenance_fraction)
     rows = build_cashflow(capex.tci, opex.net_annual_benefit, plant_life)
     flows = net_cash_flows(rows)
     econ = compute_economics(flows, capex.tci, opex.net_annual_benefit, discount_rate)
+    _track_equipment(request.form.get("tag_id"), hx_type, purchase_cost, capex, opex,
+                     econ, plant_life, discount_rate, currency, symbol, flows)
     sensitivity = _build_sensitivity(capex, opex, plant_life, discount_rate, purchase_cost, bare_module_factor, contingency_fraction, working_capital_fraction, maintenance_fraction, opex.annual_energy_kwh, utility_cost_per_kwh)
     chart_data = {
         "currency": symbol,
@@ -997,6 +1030,46 @@ def verify_print_otp():
 @app.route("/mock-mailbox", methods=["GET"])
 def mock_mailbox():
     return {"emails": simulated_emails}
+
+
+@app.route("/equipment-list")
+def equipment_list():
+    items = session.get("equipment_list", [])
+    return jsonify([{k: v for k, v in e.items() if k != "flows"}
+                    for e in items])
+
+
+@app.route("/equipment-list/clear", methods=["POST"])
+def clear_equipment_list():
+    session.pop("equipment_list", None)
+    session.modified = True
+    return redirect(url_for("equipment"))
+
+
+@app.route("/combined-results")
+def combined_results():
+    items = session.get("equipment_list", [])
+    if not items:
+        return redirect(url_for("equipment"))
+
+    max_len = max(len(e["flows"]) for e in items)
+    total_flows = [
+        sum(e["flows"][i] if i < len(e["flows"]) else 0.0 for e in items)
+        for i in range(max_len)
+    ]
+    total_tci = sum(e["tci"] for e in items)
+    total_benefit = sum(e["annual_benefit"] for e in items)
+    rate = items[0].get("discount_rate", 0.10)
+    econ = compute_economics(total_flows, total_tci, total_benefit, rate)
+    symbol = items[0].get("symbol", "$")
+    currency = items[0].get("currency", "USD")
+
+    return render_template(
+        "combined_results.html",
+        items=items, econ=econ, symbol=symbol, currency=currency,
+        total_tci=total_tci, total_benefit=total_benefit,
+        total_purchase=sum(e["purchase_cost"] for e in items),
+        team=TEAM, project_id=session.get("project_id", ""))
 
 
 if __name__ == "__main__":

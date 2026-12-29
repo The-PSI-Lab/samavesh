@@ -38,9 +38,55 @@
     updateIcon(getTheme());
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", injectToggle);
-  } else {
+  function fmtMoney(v, sym) {
+    if (v === null || v === undefined) return "N/A";
+    return (sym || "$") + Math.round(v).toLocaleString();
+  }
+
+  function injectDashboard() {
+    if (document.getElementById("eq-dash")) return;
+    fetch("/equipment-list")
+      .then(function (r) { return r.json(); })
+      .then(function (items) {
+        var aside = document.createElement("aside");
+        aside.id = "eq-dash";
+        var html = '<div class="dash-title">PROJECT EQUIPMENT</div>';
+        if (!items.length) {
+          html += '<div class="dash-empty">No equipment added yet.<br>Run TEA on any equipment to add it here.</div>';
+        } else {
+          items.forEach(function (e) {
+            html += '<div class="dash-item">' +
+              '<div class="dash-item-top"><span class="dash-tag">' + escapeHtml(e.tag) + '</span>' +
+              '<span class="dash-name">' + escapeHtml(e.name) + '</span></div>' +
+              '<div class="dash-item-sub">TCI ' + fmtMoney(e.tci, e.symbol) +
+              ' &middot; NPV ' + fmtMoney(e.npv, e.symbol) + '</div>' +
+              '</div>';
+          });
+        }
+        html += '<a class="dash-combined" href="/combined-results">Combined Results &rarr;</a>' +
+          '<form method="POST" action="/equipment-list/clear" onsubmit="return confirm(\'Clear all added equipment?\')">' +
+          '<button type="submit" class="dash-clear"' + (items.length ? "" : " disabled") + '>Clear All</button></form>';
+        aside.innerHTML = html;
+        document.body.appendChild(aside);
+        document.body.classList.add("dash-open");
+      })
+      .catch(function () {});
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function boot() {
     injectToggle();
+    injectDashboard();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
   }
 })();
