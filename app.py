@@ -1,3 +1,4 @@
+import copy
 import math
 
 from flask import Flask, render_template, request, session, url_for, jsonify, redirect
@@ -1175,6 +1176,27 @@ def equipment_edit(i):
     except Exception as e:
         return render_template("equipment_edit.html", entry=entry, index=i,
                                fields=fields, meta=meta, error=str(e)), 400
+
+
+@app.route("/equipment-result/<int:i>")
+def equipment_result(i):
+    items = session.get("equipment_list", [])
+    if i < 0 or i >= len(items):
+        return redirect(url_for("equipment"))
+    entry = items[i]
+    form_data = entry.get("form_data") or {}
+    endpoint = entry.get("endpoint") or form_data.get("calc_route")
+    if not endpoint or endpoint not in app.view_functions:
+        return redirect(url_for("equipment_edit", i=i))
+    try:
+        with app.test_request_context(url_for(endpoint), method="POST",
+                                      data=form_data) as ctx:
+            ctx.session.update(dict(session))
+            ctx.session["equipment_list"] = copy.deepcopy(
+                session.get("equipment_list", []))
+            return app.view_functions[endpoint]()
+    except Exception:
+        return redirect(url_for("equipment_edit", i=i))
 
 
 if __name__ == "__main__":

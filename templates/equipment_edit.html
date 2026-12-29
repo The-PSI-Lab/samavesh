@@ -60,6 +60,7 @@
 
       <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
         <button type="submit" class="btn-run">Save &amp; Recalculate &rarr;</button>
+        <a href="{{ url_for('equipment_result', i=index) }}" class="btn-run" style="background:var(--surface-2); color:var(--fg); border:1px solid var(--border);">View Result</a>
         <a href="{{ url_for('combined_results') }}" class="btn-ghost">Combined Results</a>
         <a href="{{ url_for('equipment') }}" class="btn-ghost">Cancel</a>
       </div>
