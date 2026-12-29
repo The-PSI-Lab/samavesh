@@ -10,7 +10,6 @@
 <body>
   <nav class="top-bar">
     <a href="{{ url_for('analysis', eq_type='pump') }}" class="back-link">&#8592; Back</a>    <span class="top-title">Pump Analysis</span>
-    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
   </nav>
   <main class="container">
     <form action="{{ url_for('pump_financial') }}" method="POST" class="analysis-form">
