@@ -23,6 +23,7 @@
       <input type="hidden" name="{{ k }}" value="{{ v }}">
       {% endif %}
       {% endfor %}
+      <input type="hidden" name="equip_name" value="{{ equip_name }}">
 
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">{{ panel_tag|default('D') }}</span><h3>Financial Analysis</h3></div>
@@ -97,6 +98,7 @@
       {% endif %}
       <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
         <button type="submit" class="btn-run" id="run-tea-btn">RUN TEA &rarr;</button>
+        <button type="submit" class="btn-ghost" formaction="{{ url_for('equipment_list_add') }}">Add to Dashboard</button>
         <a href="{{ url_for('equipment') }}" class="btn-ghost">Add New Equipment</a>
       </div>
     </form>

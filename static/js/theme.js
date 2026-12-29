@@ -43,8 +43,16 @@
     return (sym || "$") + Math.round(v).toLocaleString();
   }
 
+  function onEquipmentPages() {
+    var p = location.pathname;
+    return p === "/equipment" || p === "/combined-results" ||
+      p.indexOf("/analysis") === 0 || p.indexOf("/hx/") === 0 ||
+      p.indexOf("/pump/") === 0 || p.indexOf("/valve/") === 0;
+  }
+
   function injectDashboard() {
     if (document.getElementById("eq-dash")) return;
+    if (!onEquipmentPages()) return;
     fetch("/equipment-list")
       .then(function (r) { return r.json(); })
       .then(function (items) {

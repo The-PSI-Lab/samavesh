@@ -139,6 +139,7 @@ def hx_minimum_financial():
     return render_template("hx_financial.html",
                            page_title="Heat Exchanger",
                            panel_tag="D",
+                           equip_name="Heat Exchanger — " + request.form.get("hx_type", "Shell and Tube"),
                            back_url=url_for("hx_minimum"),
                            calc_route="calculate_hx_minimum")
 
@@ -148,6 +149,7 @@ def hx_maximum_financial():
     return render_template("hx_financial.html",
                            page_title="Heat Exchanger",
                            panel_tag="D",
+                           equip_name="Heat Exchanger — " + request.form.get("hx_type", "Shell and Tube"),
                            back_url=url_for("hx_maximum"),
                            calc_route="calculate_hx_maximum")
 
@@ -174,6 +176,7 @@ def pump_financial():
     return render_template("hx_financial.html",
                            page_title="Pump",
                            panel_tag="D" if mode == "rigorous" else "C",
+                           equip_name="Pump",
                            back_url=url_for(f"pump_{mode}"),
                            calc_route="calculate_pump")
 
@@ -184,6 +187,7 @@ def valve_financial():
     return render_template("hx_financial.html",
                            page_title="Valve",
                            panel_tag="D" if mode == "rigorous" else "C",
+                           equip_name="Valve",
                            back_url=url_for(f"valve_{mode}"),
                            calc_route="calculate_valve",
                            show_pump_efficiency=True)
@@ -1039,6 +1043,43 @@ def equipment_list():
                     for e in items])
 
 
+@app.route("/equipment-list/add", methods=["POST"])
+def equipment_list_add():
+    equip_tag = request.form.get("tag_id") or "—"
+    name = request.form.get("equip_name") or "Equipment"
+    purchase_cost = _num("purchase_cost")
+    bare_module_factor = _num("bare_module_factor", 3.0)
+    contingency_fraction = _pct("contingency_pct", 18.0)
+    working_capital_fraction = _pct("working_capital_pct", 15.0)
+    currency = request.form.get("currency", "USD")
+    symbol = CURRENCY_SYMBOLS.get(currency, "$")
+    capex = compute_capex(purchase_cost, bare_module_factor,
+                          contingency_fraction, working_capital_fraction)
+
+    equip_list = session.setdefault("equipment_list", [])
+    if equip_tag != "—":
+        equip_list[:] = [e for e in equip_list
+                         if not (e["tag"] == equip_tag and e["name"] == name)]
+    equip_list.append({
+        "tag": equip_tag,
+        "name": name,
+        "purchase_cost": purchase_cost,
+        "tci": capex.tci,
+        "annual_benefit": None,
+        "npv": None,
+        "irr": None,
+        "payback": None,
+        "discounted_payback": None,
+        "plant_life": None,
+        "discount_rate": None,
+        "symbol": symbol,
+        "currency": currency,
+        "flows": [],
+    })
+    session.modified = True
+    return redirect(url_for("equipment"))
+
+
 @app.route("/equipment-list/clear", methods=["POST"])
 def clear_equipment_list():
     session.pop("equipment_list", None)
@@ -1052,15 +1093,20 @@ def combined_results():
     if not items:
         return redirect(url_for("equipment"))
 
-    max_len = max(len(e["flows"]) for e in items)
-    total_flows = [
-        sum(e["flows"][i] if i < len(e["flows"]) else 0.0 for e in items)
-        for i in range(max_len)
-    ]
+    max_len = max(len(e.get("flows") or []) for e in items)
+    total_flows = []
+    for i in range(max_len):
+        total = 0.0
+        for e in items:
+            fl = e.get("flows") or []
+            if i < len(fl):
+                total += fl[i]
+        total_flows.append(total)
     total_tci = sum(e["tci"] for e in items)
-    total_benefit = sum(e["annual_benefit"] for e in items)
-    rate = items[0].get("discount_rate", 0.10)
-    econ = compute_economics(total_flows, total_tci, total_benefit, rate)
+    total_benefit = sum(e["annual_benefit"] or 0.0 for e in items)
+    rate = items[0].get("discount_rate") or 0.10
+    econ = (compute_economics(total_flows, total_tci, total_benefit, rate)
+            if max_len else None)
     symbol = items[0].get("symbol", "$")
     currency = items[0].get("currency", "USD")
 
