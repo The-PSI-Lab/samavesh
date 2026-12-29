@@ -249,6 +249,7 @@ def _financial_error_response(eq_title, panel_tag, calc_route, back_url,
         panel_tag=panel_tag,
         back_url=back_url,
         calc_route=calc_route,
+        equip_name=request.form.get("equip_name", ""),
         show_pump_efficiency=show_pump_efficiency,
         error="Please fill in all Financial Analysis fields: "
               + ", ".join(labels[k] for k in missing) + ".")
@@ -1068,6 +1069,29 @@ def equipment_list():
 
 @app.route("/equipment-list/add", methods=["POST"])
 def equipment_list_add():
+    calc_route = request.form.get("calc_route", "")
+    eq = request.form.get("equipment", "")
+    mode = request.form.get("mode", "preliminary")
+    if calc_route.startswith("calculate_hx"):
+        eq = "heat_exchanger"
+        back_url = url_for("hx_minimum" if "minimum" in calc_route
+                           else "hx_maximum")
+        panel_tag = "C"
+    elif eq in ("pump", "valve"):
+        back_url = url_for(f"{eq}_{mode}")
+        panel_tag = "D"
+    else:
+        eq = "equipment"
+        back_url = url_for("equipment")
+        panel_tag = "D"
+    title = (request.form.get("equip_name")
+             or eq.replace("_", " ").title())
+    err = _financial_error_response(
+        title, panel_tag, calc_route, back_url,
+        show_pump_efficiency=(calc_route == "calculate_valve"))
+    if err:
+        return err
+
     equip_tag = request.form.get("tag_id") or "—"
     name = request.form.get("equip_name") or "Equipment"
     purchase_cost = _num("purchase_cost")
