@@ -6,6 +6,15 @@
   <title>Combined Results | S.A.M.A.V.E.S.H.</title>
   <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    @media print {
+      .top-bar, #eq-dash, .action-row, .page-footer, .dash-combined, .dash-clear { display: none !important; }
+      body.dash-open { padding-left: 0 !important; }
+      body.dash-open .top-bar { left: 0 !important; }
+      .container { padding: 0 !important; }
+      .panel { break-inside: avoid; }
+    }
+  </style>
 </head>
 <body>
   <nav class="top-bar">
@@ -67,6 +76,7 @@
     </div>
 
     <div class="action-row" style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <button type="button" class="btn-run" onclick="window.print()">PDF / Print &rarr;</button>
       <a href="{{ url_for('equipment') }}" class="btn-ghost">&larr; Add More Equipment</a>
       <form method="POST" action="{{ url_for('clear_equipment_list') }}" onsubmit="return confirm('Clear all added equipment?')">
         <button type="submit" class="btn-ghost">Clear Equipment List</button>
