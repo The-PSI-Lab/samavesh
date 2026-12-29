@@ -7,7 +7,7 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #fff; color: #000; padding: 30px; }
-    .page { max-width: 900px; margin: 0 auto; }
+    .page { max-width: 820px; margin: 0 auto; }
 
     .rpt-header { background: #0f1b2d; padding: 20px 24px; margin-bottom: 20px; text-align: center; }
     .rpt-header .logo-title { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 6px; }
@@ -32,6 +32,7 @@
     .rpt-info .label { font-weight: 700; }
 
     .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .chart-grid .full { grid-column: 1 / -1; }
     .chart-box { border: 1px solid #000; padding: 6px; min-height: 300px; }
     .chart-box > div { width: 100%; height: 280px; }
 
@@ -69,10 +70,13 @@
     <table class="rpt">
       {% if econ %}
       <tr><td class="l">Net Present Value (NPV)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(econ.npv) }}</td></tr>
-      <tr><td class="l">Combined Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
+      <tr><td class="l">Discount Rate</td><td class="r">{{ "{:.1f}".format(rate*100) }}%</td></tr>
       <tr><td class="l">Internal Rate of Return (IRR)</td><td class="r">{% if econ.irr %}{{ "{:.1f}".format(econ.irr*100) }}%{% else %}N/A{% endif %}</td></tr>
-      <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.0f}".format(econ.simple_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
-      <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.0f}".format(econ.discounted_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Simple Payback Period</td><td class="r">{% if econ.simple_payback_years %}{% if econ.simple_payback_years < 1 %}{{ "{:.1f}".format(econ.simple_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.simple_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Discounted Payback Period</td><td class="r">{% if econ.discounted_payback_years %}{% if econ.discounted_payback_years < 1 %}{{ "{:.1f}".format(econ.discounted_payback_years*365) }} days{% else %}{{ "{:.2f}".format(econ.discounted_payback_years) }} yr{% endif %}{% else %}N/A{% endif %}</td></tr>
+      <tr><td class="l">Minimum Selling Price (MSP)</td><td class="r">{% if msp %}{{ symbol }}{{ "{:,.2f}".format(msp) }}{% else %}TBD{% endif %}</td></tr>
+      <tr><td class="l">Combined Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
+      <tr><td class="l">Plant Life</td><td class="r">{{ plant_life }} years</td></tr>
       {% else %}
       <tr><td class="l" colspan="2" style="text-align:center;">Run TEA on the added equipment to see combined economics.</td></tr>
       {% endif %}
@@ -83,11 +87,12 @@
   <div class="rpt-section">
     <div class="rpt-section-title">2. CAPEX Build-up</div>
     <table class="rpt">
-      <tr><td class="l">Total Equipment Purchase Cost</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.purchase) }}</td></tr>
-      <tr><td class="l">Installation (Bare Module Cost &minus; Purchase)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.installation) }}</td></tr>
-      <tr><td class="l">Contingency</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.contingency) }}</td></tr>
-      <tr><td class="l">Fixed Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.fci) }}</td></tr>
-      <tr><td class="l">Working Capital</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(capex_totals.working_capital) }}</td></tr>
+      <tr><td class="l">Equipment Purchase Cost</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_purchase) }}</td></tr>
+      <tr><td class="l">Bare Module Factor (F<sub>BM</sub>)</td><td class="r">{{ "{:.3f}".format(bmf) }}</td></tr>
+      <tr><td class="l">Bare Module Cost</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_bmc) }}</td></tr>
+      <tr><td class="l">Contingency ({{ "{:.0f}".format(cont_frac*100) }}%)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_contingency) }}</td></tr>
+      <tr><td class="l">Fixed Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_fci) }}</td></tr>
+      <tr><td class="l">Working Capital ({{ "{:.0f}".format(wc_frac*100) }}%)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_wc) }}</td></tr>
       <tr style="font-weight:700;border-top:2px solid #000;"><td class="l" style="font-weight:700;">Total Capital Investment</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_tci) }}</td></tr>
     </table>
   </div>
@@ -96,10 +101,11 @@
   <div class="rpt-section">
     <div class="rpt-section-title">3. OPEX (Annual)</div>
     <table class="rpt">
-      <tr><td class="l">Annual Energy Recovered</td><td class="r">{{ "{:,.0f}".format(opex_totals.energy_kwh) }} kWh</td></tr>
-      <tr><td class="l">Gross Annual Savings</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex_totals.savings) }}</td></tr>
-      <tr><td class="l">Maintenance</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex_totals.maintenance) }}</td></tr>
-      <tr style="font-weight:700;border-top:2px solid #000;"><td class="l" style="font-weight:700;">Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(opex_totals.net_benefit) }}</td></tr>
+      <tr><td class="l">Annual Energy Recovered</td><td class="r">{{ "{:,.0f}".format(energy_kwh) }} kWh</td></tr>
+      <tr><td class="l">Utility Cost (avg)</td><td class="r">{{ symbol }}{{ "{:.4f}".format(utility_avg) }}/kWh</td></tr>
+      <tr><td class="l">Gross Annual Savings</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(savings) }}</td></tr>
+      <tr><td class="l">Maintenance ({{ "{:.1f}".format(maint_frac*100) }}% of TCI)</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(maintenance) }}</td></tr>
+      <tr style="font-weight:700;border-top:2px solid #000;"><td class="l" style="font-weight:700;">Net Annual Benefit</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(total_benefit) }}</td></tr>
     </table>
   </div>
 
@@ -122,9 +128,9 @@
         <td class="l">{{ e.name }}</td>
         <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.purchase_cost) }}</td>
         <td class="r">{{ e.symbol }}{{ "{:,.0f}".format(e.tci) }}</td>
-        <td class="r">{% if e.npv is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.npv) }}{% else %}—{% endif %}</td>
+        <td class="r">{% if e.npv is not none %}{{ e.symbol }}{{ "{:,.0f}".format(e.npv) }}{% else %}&mdash;{% endif %}</td>
         <td class="r">{% if e.irr %}{{ "{:.1f}".format(e.irr*100) }}%{% else %}N/A{% endif %}</td>
-        <td class="r">{% if e.payback %}{% if e.payback < 1 %}{{ "{:.0f}".format(e.payback*365) }} d{% else %}{{ "{:.2f}".format(e.payback) }} yr{% endif %}{% else %}N/A{% endif %}</td>
+        <td class="r">{% if e.payback %}{% if e.payback < 1 %}{{ "{:.1f}".format(e.payback*365) }} d{% else %}{{ "{:.2f}".format(e.payback) }} yr{% endif %}{% else %}N/A{% endif %}</td>
       </tr>
       {% endfor %}
       <tr class="total">
@@ -142,13 +148,7 @@
     <table class="rpt">
       <tr style="font-weight:700;border-bottom:2px solid #000;"><td class="c">Year</td><td class="r">Investment</td><td class="r">Benefit</td><td class="r">Net Flow</td><td class="r">Cumulative</td></tr>
       {% for r in cf_rows %}
-      <tr>
-        <td class="c">{{ r.year }}</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.investment) }}</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.benefit) }}</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.net) }}</td>
-        <td class="r">{{ symbol }}{{ "{:,.0f}".format(r.cumulative) }}</td>
-      </tr>
+      <tr><td class="c">{{ r.year }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.investment) }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.benefit) }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.net) }}</td><td class="r">{{ symbol }}{{ "{:,.0f}".format(r.cumulative) }}</td></tr>
       {% endfor %}
     </table>
   </div>
@@ -158,8 +158,12 @@
   <div class="rpt-section">
     <div class="rpt-section-title">6. Visualisation</div>
     <div class="chart-grid">
-      <div class="chart-box"><div id="chart-cashflow"></div></div>
-      <div class="chart-box"><div id="chart-tci"></div></div>
+      <div class="chart-box"><div id="chart-capex"></div></div>
+      <div class="chart-box"><div id="chart-opex"></div></div>
+      <div class="chart-box full"><div id="chart-cashflow"></div></div>
+      <div class="chart-box full"><div id="chart-cumulative"></div></div>
+      <div class="chart-box"><div id="chart-npv-sens"></div></div>
+      <div class="chart-box"><div id="chart-discount-sens"></div></div>
     </div>
   </div>
   {% endif %}
@@ -175,32 +179,8 @@
 </div>
 
 {% if econ %}
-<script>
-  var years = {{ chart_data.years | tojson }};
-  var net = {{ chart_data.net | tojson }};
-  var cum = {{ chart_data.cumulative | tojson }};
-  var tciItems = {{ chart_data.tci_by_item | tojson }};
-  var sym = {{ symbol | tojson }};
-
-  Plotly.newPlot("chart-cashflow", [
-    { x: years, y: net, name: "Net Cash Flow", type: "bar", marker: { color: "#f7a325" } },
-    { x: years, y: cum, name: "Cumulative", type: "scatter", mode: "lines+markers", line: { color: "#0f1b2d", width: 2 } }
-  ], {
-    title: { text: "Combined Cash Flow (" + sym + ")", font: { size: 13 } },
-    xaxis: { title: "Year" }, yaxis: { title: sym },
-    margin: { t: 40, b: 40, l: 60, r: 20 }, height: 280, legend: { orientation: "h", y: -0.25 }
-  }, { displayModeBar: false, responsive: true });
-
-  Plotly.newPlot("chart-tci", [{
-    x: tciItems.map(function (d) { return d.tag === "—" ? d.name : d.tag + " — " + d.name; }),
-    y: tciItems.map(function (d) { return d.tci; }),
-    type: "bar", marker: { color: "#0f1b2d" }
-  }], {
-    title: { text: "TCI by Equipment (" + sym + ")", font: { size: 13 } },
-    yaxis: { title: sym },
-    margin: { t: 40, b: 60, l: 60, r: 20 }, height: 280
-  }, { displayModeBar: false, responsive: true });
-</script>
+<script id="tea-data" type="application/json">{{ chart_data | tojson }}</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
 {% endif %}
 </body>
 </html>

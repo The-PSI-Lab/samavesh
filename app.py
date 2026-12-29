@@ -1,5 +1,6 @@
 import copy
 import math
+from types import SimpleNamespace
 
 from flask import Flask, render_template, request, session, url_for, jsonify, redirect
 from tea_engine import (
@@ -1163,37 +1164,27 @@ def combined_results():
             if i < len(fl):
                 total += fl[i]
         total_flows.append(total)
-    total_tci = sum(e["tci"] for e in items)
-    total_benefit = sum(e["annual_benefit"] or 0.0 for e in items)
-    rate = items[0].get("discount_rate") or 0.10
-    econ = (compute_economics(total_flows, total_tci, total_benefit, rate)
-            if max_len else None)
-    symbol = items[0].get("symbol", "$")
-    currency = items[0].get("currency", "USD")
-
-    cumulative = []
-    run = 0.0
-    for f in total_flows:
-        run += f
-        cumulative.append(run)
 
     def s(key):
         return sum(e.get(key) or 0.0 for e in items)
 
-    capex_totals = {
-        "purchase": s("purchase_cost"),
-        "installation": sum((e.get("bmc") or 0.0) - (e.get("purchase_cost") or 0.0)
-                            for e in items),
-        "contingency": s("contingency_cost"),
-        "fci": s("fci"),
-        "working_capital": s("working_capital"),
-    }
-    opex_totals = {
-        "energy_kwh": s("energy_kwh"),
-        "savings": s("savings"),
-        "maintenance": s("maintenance_cost"),
-        "net_benefit": total_benefit,
-    }
+    total_purchase = s("purchase_cost")
+    total_bmc = s("bmc")
+    total_contingency = s("contingency_cost")
+    total_fci = s("fci")
+    total_wc = s("working_capital")
+    total_tci = s("tci")
+    total_benefit = s("annual_benefit")
+    energy_kwh = s("energy_kwh")
+    savings = s("savings")
+    maintenance = s("maintenance_cost")
+    plant_life = max([e.get("plant_life") or 0 for e in items] + [0])
+
+    bmf = total_bmc / total_purchase if total_purchase else 0.0
+    cont_frac = total_contingency / total_bmc if total_bmc else 0.0
+    wc_frac = total_wc / total_fci if total_fci else 0.0
+    maint_frac = maintenance / total_tci if total_tci else 0.0
+    utility_avg = savings / energy_kwh if energy_kwh else 0.0
 
     max_year = max([len(e.get("flows") or []) - 1 for e in items] + [0])
     cf_rows = []
@@ -1211,21 +1202,67 @@ def combined_results():
         cf_rows.append({"year": y, "investment": inv, "benefit": ben,
                         "net": net, "cumulative": cum})
 
+    rate = items[0].get("discount_rate") or 0.10
+    econ = (compute_economics(total_flows, total_tci, total_benefit, rate)
+            if max_len else None)
+    symbol = items[0].get("symbol", "$")
+    currency = items[0].get("currency", "USD")
+
+    cumulative = []
+    run = 0.0
+    for f in total_flows:
+        run += f
+        cumulative.append(run)
+
+    sensitivity = None
+    if econ:
+        cap = SimpleNamespace(tci=total_tci)
+        ope = SimpleNamespace(
+            maintenance_cost=maintenance, annual_savings=savings,
+            net_annual_benefit=total_benefit, annual_energy_kwh=energy_kwh,
+            utility_cost_per_kwh=utility_avg)
+        sensitivity = _build_sensitivity(
+            capex=cap, opex=ope, plant_life=plant_life,
+            discount_rate=rate, purchase_cost=total_purchase,
+            bare_module_factor=bmf, contingency_fraction=cont_frac,
+            working_capital_fraction=wc_frac,
+            maintenance_fraction=maint_frac,
+            annual_energy_kwh=energy_kwh,
+            utility_cost_per_kwh=utility_avg)
+
     chart_data = {
-        "years": list(range(len(total_flows))),
-        "net": total_flows,
-        "cumulative": cumulative,
-        "tci_by_item": [{"tag": e["tag"], "name": e["name"], "tci": e["tci"]}
-                        for e in items],
+        "currency": symbol,
+        "capex_breakdown": {
+            "labels": ["Purchase cost", "Installation", "Contingency", "Working capital"],
+            "values": [total_purchase, total_bmc - total_purchase,
+                       total_contingency, total_wc],
+        },
+        "opex_breakdown": {
+            "labels": ["Maintenance", "Net annual benefit"],
+            "values": [maintenance, max(total_benefit, 0.0)],
+        },
+        "cashflow": {
+            "years": list(range(len(total_flows))),
+            "net": total_flows,
+            "cumulative": cumulative,
+        },
+        "npv_sensitivity": sensitivity["npv"] if sensitivity else None,
+        "discount_sensitivity": sensitivity["discount"] if sensitivity else None,
+        "irr": econ.irr if econ else None,
     }
 
     return render_template(
         "combined_results.html",
         items=items, econ=econ, symbol=symbol, currency=currency,
+        plant_life=plant_life, rate=rate, msp=None,
         total_tci=total_tci, total_benefit=total_benefit,
-        total_purchase=sum(e["purchase_cost"] for e in items),
-        capex_totals=capex_totals, opex_totals=opex_totals, cf_rows=cf_rows,
-        chart_data=chart_data,
+        total_purchase=total_purchase, total_bmc=total_bmc,
+        total_contingency=total_contingency, total_fci=total_fci,
+        total_wc=total_wc,
+        bmf=bmf, cont_frac=cont_frac, wc_frac=wc_frac, maint_frac=maint_frac,
+        energy_kwh=energy_kwh, savings=savings, maintenance=maintenance,
+        utility_avg=utility_avg,
+        cf_rows=cf_rows, chart_data=chart_data,
         team=TEAM, project_id=session.get("project_id", ""))
 
 
