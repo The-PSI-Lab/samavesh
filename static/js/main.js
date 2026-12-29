@@ -107,9 +107,9 @@
     title: { text: "NPV sensitivity to drivers" },
     xaxis: { title: "Change in driver (%)", gridcolor: GRID, zeroline: true, zerolinecolor: INK },
     yaxis: { title: "NPV " + cur, gridcolor: GRID, zerolinecolor: INK },
-    legend: { orientation: "h", y: -0.25 }
+    legend: { orientation: "h", y: -0.35 },
+    margin: { t: 44, r: 16, b: 100, l: 64 }
   }), CONFIG);
-
   // 6. Discount-rate sensitivity
   var d = D.discount_sensitivity;
   var traces = [{
