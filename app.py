@@ -1119,11 +1119,40 @@ def clear_equipment_list():
     return redirect(url_for("equipment"))
 
 
+def _hydrate_pending(items):
+    """Run stored form_data through each entry's calc endpoint so pending
+    (dashboard-only) entries get full economics. Mutates items in place."""
+    changed = False
+    for idx, e in enumerate(items):
+        if e.get("flows"):
+            continue
+        endpoint = e.get("endpoint") or (e.get("form_data") or {}).get("calc_route")
+        if not endpoint or endpoint not in app.view_functions:
+            continue
+        try:
+            with app.test_request_context(url_for(endpoint), method="POST",
+                                          data=e.get("form_data") or {}) as ctx:
+                ctx.session.update(dict(session))
+                ctx.session["equipment_list"] = [copy.deepcopy(e)]
+                app.view_functions[endpoint]()
+            new_list = ctx.session.get("equipment_list") or []
+            if new_list:
+                items[idx] = new_list[-1]
+                changed = True
+        except Exception:
+            continue
+    return changed
+
+
 @app.route("/combined-results")
 def combined_results():
-    items = session.get("equipment_list", [])
-    if not items:
+    raw_items = session.get("equipment_list", [])
+    if not raw_items:
         return redirect(url_for("equipment"))
+    items = [dict(e) for e in raw_items]
+    if _hydrate_pending(items):
+        session["equipment_list"] = items
+        session.modified = True
 
     max_len = max(len(e.get("flows") or []) for e in items)
     total_flows = []
