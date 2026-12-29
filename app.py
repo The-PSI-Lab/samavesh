@@ -155,15 +155,17 @@ def hx_maximum_financial():
 @app.route("/pump/preliminary", endpoint="pump_preliminary")
 @app.route("/pump/rigorous", endpoint="pump_rigorous")
 def pump_mode_form():
-    return render_template("analysis_pump.html",
-                           mode=request.path.rsplit("/", 1)[-1])
+    if request.path.endswith("rigorous"):
+        return render_template("analysis_pump_rigorous.html")
+    return render_template("analysis_pump.html", mode="preliminary")
 
 
 @app.route("/valve/preliminary", endpoint="valve_preliminary")
 @app.route("/valve/rigorous", endpoint="valve_rigorous")
 def valve_mode_form():
-    return render_template("analysis_valve.html",
-                           mode=request.path.rsplit("/", 1)[-1])
+    if request.path.endswith("rigorous"):
+        return render_template("analysis_valve_rigorous.html")
+    return render_template("analysis_valve.html", mode="preliminary")
 
 
 @app.route("/pump/financial", methods=["POST"])
@@ -171,7 +173,7 @@ def pump_financial():
     mode = request.form.get("mode", "preliminary")
     return render_template("hx_financial.html",
                            page_title="Pump",
-                           panel_tag="C",
+                           panel_tag="D" if mode == "rigorous" else "C",
                            back_url=url_for(f"pump_{mode}"),
                            calc_route="calculate_pump")
 
@@ -181,7 +183,7 @@ def valve_financial():
     mode = request.form.get("mode", "preliminary")
     return render_template("hx_financial.html",
                            page_title="Valve",
-                           panel_tag="C",
+                           panel_tag="D" if mode == "rigorous" else "C",
                            back_url=url_for(f"valve_{mode}"),
                            calc_route="calculate_valve",
                            show_pump_efficiency=True)
@@ -642,8 +644,8 @@ def calculate_pump():
         url_for(f"pump_{request.form.get('mode', 'preliminary')}"))
     if err:
         return err
-    power_w = units.to_watts(_num("power"), request.form.get("power_unit", "kW"))
-    power_kw = units.watts_to_kw(power_w)
+    power_kw = _num("pump_shaft_power") or _num("motor_rated_power") \
+        or units.watts_to_kw(units.to_watts(_num("power"), request.form.get("power_unit", "kW")))
     heat_duty_kw = power_kw
     purchase_cost = _num("purchase_cost", 25000)
     bare_module_factor = _num("bare_module_factor", 3.0)
@@ -693,10 +695,17 @@ def calculate_valve():
     if err:
         return err
     # Calculate valve OPEX based on flow rate, pressure drop, and pump efficiency
-    flow_rate = _num("flow_rate", 0)
-    flow_rate_unit = request.form.get("flow_rate_unit", "m3/h")
-    pressure_drop = _num("pressure_drop", 0)
-    pressure_drop_unit = request.form.get("pressure_drop_unit", "bar")
+    flow_rate = _num("normal_flow_rate") or _num("flow_rate", 0)
+    flow_rate_unit = (request.form.get("normal_flow_unit")
+                      or request.form.get("flow_rate_unit", "m3/h"))
+    p_in = _num("inlet_pressure", 0)
+    p_out = _num("outlet_pressure", 0)
+    if p_in or p_out:
+        pressure_drop = abs(p_in - p_out)
+        pressure_drop_unit = "bar"
+    else:
+        pressure_drop = _num("pressure_drop", 0)
+        pressure_drop_unit = request.form.get("pressure_drop_unit", "bar")
     pump_efficiency = _pct("pump_efficiency", 75.0)  # Default 75% efficiency
     
     # Convert to SI units

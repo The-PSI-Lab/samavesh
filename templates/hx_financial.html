@@ -16,7 +16,8 @@
 
   <main class="container">
     <form action="{{ url_for(calc_route) }}" method="POST" class="analysis-form">
-      {% set fin_names = ['purchase_cost','bare_module_factor','contingency_pct','working_capital_pct','utility_cost','utility_cost_unit','operating_hours','pump_efficiency','maintenance_pct','discount_rate','plant_life','currency'] %}
+      {% set fin_names = ['purchase_cost','bare_module_factor','contingency_pct','working_capital_pct','utility_cost','utility_cost_unit','operating_hours','maintenance_pct','discount_rate','plant_life','currency'] %}
+      {% if show_pump_efficiency %}{% set fin_names = fin_names + ['pump_efficiency'] %}{% endif %}
       {% for k, v in request.form.items() %}
       {% if k not in fin_names %}
       <input type="hidden" name="{{ k }}" value="{{ v }}">

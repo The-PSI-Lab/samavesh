@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analysis | Pump (Rigorous) | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="top-bar">
+    <a href="{{ url_for('analysis', eq_type='pump') }}" class="back-link">&larr; Back</a>
+    <span class="top-title">Pump Analysis — Rigorous</span>
+    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
+  </nav>
+  <main class="container">
+    <form action="{{ url_for('pump_financial') }}" method="POST" class="analysis-form">
+      <input type="hidden" name="equipment" value="pump">
+      <input type="hidden" name="mode" value="rigorous">
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Equipment ID</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Tag / ID</label>
+            <input type="text" name="tag_id" placeholder="e.g. P-101">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">B</span><h3>Process Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Pump Type</label>
+            <select name="pump_type">
+              <option value="" disabled selected></option>
+              <option>Centrifugal</option><option>Positive Displacement</option>
+              <option>Diaphragm</option><option>Gear</option><option>Piston</option>
+              <option>Peristaltic</option><option>Submersible</option><option>Axial Flow</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Fluid Name</label>
+            <input type="text" name="fluid_name" placeholder="e.g. Water">
+          </div>
+          <div class="field">
+            <label>Fluid Phase</label>
+            <select name="fluid_phase">
+              <option value="" disabled selected></option>
+              <option>Liquid</option><option>Slurry</option><option>Gas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Minimum Flow Rate (m³/h)</label>
+            <input type="number" step="any" name="min_flow_rate">
+          </div>
+          <div class="field">
+            <label>Normal Flow Rate (m³/h)</label>
+            <input type="number" step="any" name="normal_flow_rate">
+          </div>
+          <div class="field">
+            <label>Maximum Flow Rate (m³/h)</label>
+            <input type="number" step="any" name="max_flow_rate">
+          </div>
+          <div class="field">
+            <label>Suction Pressure (bar)</label>
+            <input type="number" step="any" name="suction_pressure">
+          </div>
+          <div class="field">
+            <label>Discharge Pressure (bar)</label>
+            <input type="number" step="any" name="discharge_pressure">
+          </div>
+          <div class="field">
+            <label>Suction Temperature (°C)</label>
+            <input type="number" step="any" name="suction_temp">
+          </div>
+          <div class="field">
+            <label>Fluid Density (kg/m³)</label>
+            <input type="number" step="any" name="fluid_density">
+          </div>
+          <div class="field">
+            <label>Fluid Viscosity (mPa·s)</label>
+            <input type="number" step="any" name="fluid_viscosity">
+          </div>
+          <div class="field">
+            <label>Vapour Pressure (bar)</label>
+            <input type="number" step="any" name="vapour_pressure">
+          </div>
+          <div class="field">
+            <label>Elevation Difference (m)</label>
+            <input type="number" step="any" name="elevation_difference">
+          </div>
+          <div class="field">
+            <label>Suction Pipe Diameter (mm)</label>
+            <input type="number" step="any" name="suction_pipe_dia">
+          </div>
+          <div class="field">
+            <label>Discharge Pipe Diameter (mm)</label>
+            <input type="number" step="any" name="discharge_pipe_dia">
+          </div>
+          <div class="field">
+            <label>Piping Friction Loss (m)</label>
+            <input type="number" step="any" name="piping_friction_loss">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">C</span><h3>Equipment Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Total Dynamic Head (m)</label>
+            <input type="number" step="any" name="total_dynamic_head">
+          </div>
+          <div class="field">
+            <label>Pump Efficiency (%)</label>
+            <input type="number" step="any" name="pump_efficiency">
+          </div>
+          <div class="field">
+            <label>Motor Efficiency (%)</label>
+            <input type="number" step="any" name="motor_efficiency">
+          </div>
+          <div class="field">
+            <label>Pump Shaft Power (kW)</label>
+            <input type="number" step="any" name="pump_shaft_power">
+          </div>
+          <div class="field">
+            <label>Motor Rated Power (kW)</label>
+            <input type="number" step="any" name="motor_rated_power">
+          </div>
+          <div class="field">
+            <label>Pump Speed (RPM)</label>
+            <input type="number" step="any" name="pump_speed">
+          </div>
+          <div class="field">
+            <label>Impeller Diameter (mm)</label>
+            <input type="number" step="any" name="impeller_diameter">
+          </div>
+          <div class="field">
+            <label>Number of Stages</label>
+            <input type="number" step="any" name="num_stages">
+          </div>
+          <div class="field">
+            <label>NPSH Required (m)</label>
+            <input type="number" step="any" name="npsh_required">
+          </div>
+          <div class="field">
+            <label>NPSH Available (m)</label>
+            <input type="number" step="any" name="npsh_available">
+          </div>
+          <div class="field">
+            <label>Casing Material</label>
+            <select name="casing_material">
+              <option value="" disabled selected></option>
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+              <option>Cast Iron</option><option>Bronze</option><option>Duplex SS</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Impeller Material</label>
+            <select name="impeller_material">
+              <option value="" disabled selected></option>
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+              <option>Bronze</option><option>Duplex SS</option><option>Ni-Al Bronze</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Shaft Seal Type</label>
+            <select name="shaft_seal_type">
+              <option value="" disabled selected></option>
+              <option>Mechanical Seal</option><option>Packing Gland</option>
+              <option>Magnetic Drive</option><option>Canned Motor</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pump Configuration</label>
+            <select name="pump_configuration">
+              <option value="" disabled selected></option>
+              <option>End Suction</option><option>Double Suction</option>
+              <option>Vertical Inline</option><option>Vertical Turbine</option>
+              <option>Split Case</option><option>Multistage Barrel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Design Pressure (bar)</label>
+            <input type="number" step="any" name="design_pressure">
+          </div>
+          <div class="field">
+            <label>Design Temperature (°C)</label>
+            <input type="number" step="any" name="design_temp">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-run">Next: Financial Analysis &rarr;</button>
+    </form>
+    <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
+    </div>
+  </main>
+  <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

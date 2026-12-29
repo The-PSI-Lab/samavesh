@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analysis | Valve (Rigorous) | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="top-bar">
+    <a href="{{ url_for('analysis', eq_type='valve') }}" class="back-link">&larr; Back</a>
+    <span class="top-title">Valve Analysis — Rigorous</span>
+    <a href="{{ url_for('equipment') }}" class="add-equipment">+ Add Another Equipment</a>
+  </nav>
+  <main class="container">
+    <form action="{{ url_for('valve_financial') }}" method="POST" class="analysis-form">
+      <input type="hidden" name="equipment" value="valve">
+      <input type="hidden" name="mode" value="rigorous">
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">A</span><h3>Equipment ID</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Equipment Tag / ID</label>
+            <input type="text" name="tag_id" placeholder="e.g. V-101">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">B</span><h3>Process Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Valve Type</label>
+            <select name="valve_type">
+              <option value="" disabled selected></option>
+              <option>Gate</option><option>Globe</option><option>Ball</option>
+              <option>Butterfly</option><option>Check</option><option>Control</option>
+              <option>Needle</option><option>Plug</option><option>Diaphragm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Fluid Name</label>
+            <input type="text" name="fluid_name" placeholder="e.g. Water">
+          </div>
+          <div class="field">
+            <label>Fluid Phase</label>
+            <select name="fluid_phase">
+              <option value="" disabled selected></option>
+              <option>Liquid</option><option>Vapour</option><option>Gas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Minimum Flow Rate</label>
+            <div class="combo">
+              <input type="number" step="any" name="min_flow_rate">
+              <select name="min_flow_unit"><option value="m3/h" selected>m³/h</option><option value="kg/h">kg/h</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Normal Flow Rate</label>
+            <div class="combo">
+              <input type="number" step="any" name="normal_flow_rate">
+              <select name="normal_flow_unit"><option value="m3/h" selected>m³/h</option><option value="kg/h">kg/h</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Maximum Flow Rate</label>
+            <div class="combo">
+              <input type="number" step="any" name="max_flow_rate">
+              <select name="max_flow_unit"><option value="m3/h" selected>m³/h</option><option value="kg/h">kg/h</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Inlet Pressure (bar)</label>
+            <input type="number" step="any" name="inlet_pressure">
+          </div>
+          <div class="field">
+            <label>Outlet Pressure (bar)</label>
+            <input type="number" step="any" name="outlet_pressure">
+          </div>
+          <div class="field">
+            <label>Operating Temperature</label>
+            <div class="combo">
+              <input type="number" step="any" name="operating_temp">
+              <select name="temp_unit"><option value="degC" selected>&deg;C</option><option value="degF">&deg;F</option><option value="K">K</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Fluid Density (kg/m³)</label>
+            <input type="number" step="any" name="fluid_density">
+          </div>
+          <div class="field">
+            <label>Fluid Viscosity (mPa·s)</label>
+            <input type="number" step="any" name="fluid_viscosity">
+          </div>
+          <div class="field">
+            <label>Vapour Pressure (bar)</label>
+            <input type="number" step="any" name="vapour_pressure">
+          </div>
+          <div class="field">
+            <label>Molecular Weight (gas) (kg/kmol)</label>
+            <input type="number" step="any" name="mol_weight">
+          </div>
+          <div class="field">
+            <label>Compressibility Factor (gas)</label>
+            <input type="number" step="any" name="compressibility_factor">
+          </div>
+          <div class="field">
+            <label>Specific Heat Ratio (gas)</label>
+            <input type="number" step="any" name="specific_heat_ratio">
+          </div>
+          <div class="field">
+            <label>Upstream Pipe Diameter</label>
+            <div class="combo">
+              <input type="number" step="any" name="upstream_pipe_dia">
+              <select name="upstream_pipe_unit"><option value="mm" selected>mm</option><option value="in">in</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Downstream Pipe Diameter</label>
+            <div class="combo">
+              <input type="number" step="any" name="downstream_pipe_dia">
+              <select name="downstream_pipe_unit"><option value="mm" selected>mm</option><option value="in">in</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-tag">C</span><h3>Equipment Specifications</h3></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Valve Body Type</label>
+            <select name="valve_body_type">
+              <option value="" disabled selected></option>
+              <option>Globe</option><option>Gate</option><option>Ball</option>
+              <option>Butterfly</option><option>Check</option><option>Plug</option>
+              <option>Needle</option><option>Diaphragm</option><option>Angle</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nominal Valve Size</label>
+            <div class="combo">
+              <input type="number" step="any" name="nominal_valve_size">
+              <select name="nominal_size_unit"><option value="DN" selected>DN</option><option value="in">in</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Flow Coefficient</label>
+            <div class="combo">
+              <input type="number" step="any" name="flow_coefficient">
+              <select name="cv_unit"><option value="Cv" selected>Cv</option><option value="Kv">Kv</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Valve Flow Characteristic</label>
+            <select name="flow_characteristic">
+              <option value="" disabled selected></option>
+              <option>Linear</option><option>Equal Percentage</option><option>Quick Opening</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Body Material</label>
+            <select name="body_material">
+              <option value="" disabled selected></option>
+              <option>Carbon Steel</option><option>SS304</option><option>SS316</option>
+              <option>Cast Iron</option><option>Bronze</option><option>Alloy Steel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Trim Material</label>
+            <select name="trim_material">
+              <option value="" disabled selected></option>
+              <option>SS304</option><option>SS316</option><option>Stellite</option>
+              <option>Tungsten Carbide</option><option>Monel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pressure Class</label>
+            <select name="pressure_class">
+              <option value="" disabled selected></option>
+              <option>Class 150</option><option>Class 300</option><option>Class 600</option>
+              <option>Class 900</option><option>Class 1500</option><option>PN16</option>
+              <option>PN40</option><option>PN63</option><option>PN100</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>End Connection</label>
+            <select name="end_connection">
+              <option value="" disabled selected></option>
+              <option>Flanged</option><option>Threaded</option><option>Socket Weld</option>
+              <option>Butt Weld</option><option>Wafer</option><option>Lugged</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Leakage Class</label>
+            <select name="leakage_class">
+              <option value="" disabled selected></option>
+              <option>Class I</option><option>Class II</option><option>Class III</option>
+              <option>Class IV</option><option>Class V</option><option>Class VI</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Actuator Type</label>
+            <select name="actuator_type">
+              <option value="" disabled selected></option>
+              <option>Pneumatic</option><option>Electric</option><option>Hydraulic</option>
+              <option>Manual</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Actuator Supply Pressure (bar)</label>
+            <input type="number" step="any" name="actuator_supply_pressure">
+          </div>
+          <div class="field">
+            <label>Actuator Torque / Thrust</label>
+            <div class="combo">
+              <input type="number" step="any" name="actuator_torque">
+              <select name="torque_unit"><option value="N.m" selected>N·m</option><option value="N">N</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Fail Position</label>
+            <select name="fail_position">
+              <option value="" disabled selected></option>
+              <option>Fail Open</option><option>Fail Closed</option><option>Fail Last</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Positioner</label>
+            <select name="positioner">
+              <option value="" disabled selected></option>
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Solenoid Valve</label>
+            <select name="solenoid_valve">
+              <option value="" disabled selected></option>
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Design Pressure (bar)</label>
+            <input type="number" step="any" name="design_pressure">
+          </div>
+          <div class="field">
+            <label>Design Temperature (°C)</label>
+            <input type="number" step="any" name="design_temp">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-run">Next: Financial Analysis &rarr;</button>
+    </form>
+    <div class="action-row" style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <a href="{{ url_for('equipment') }}" class="btn-pdf">Add Another Equipment</a>
+      <a href="{{ url_for('net_capex') }}" class="btn-ghost">Proceed to Net CapEx &rarr;</a>
+    </div>
+  </main>
+  <footer class="page-footer"><small>&copy; 2026 The PSI Lab, IIT Kharagpur</small></footer>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>
