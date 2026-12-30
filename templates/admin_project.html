@@ -1,0 +1,32 @@
+{% extends 'admin_base.html' %}
+{% block title %}{{ entry.code }} · Admin projects{% endblock %}
+{% block content %}
+  <h1 class="page-title">{{ entry.code }}</h1>
+  <p>Owner {{ entry.owner_id }} · Revision {{ entry.revision }}</p>
+  <section class="panel">
+    <h2>Specifications</h2>
+    <dl>{% for key, value in entry.specs.items() %}
+      <dt>{{ key|replace('_', ' ')|capitalize }}</dt><dd>{{ value }}</dd>
+    {% endfor %}</dl>
+    <h2>Materials</h2>
+    <pre style="white-space: pre-wrap">{{ entry.materials|tojson(indent=2) }}</pre>
+  </section>
+  <section class="panel">
+    <h2>Equipment</h2>
+    {% for item in items %}
+    <details>
+      <summary>{{ item.outputs.tag or item.tag }} · {{ item.outputs.name or item.kind }}</summary>
+      <h3>Inputs</h3><pre style="white-space: pre-wrap">{{ item.inputs|tojson(indent=2) }}</pre>
+      <h3>Results</h3><pre style="white-space: pre-wrap">{{ item.outputs|tojson(indent=2) }}</pre>
+    </details>
+    {% else %}<p>No equipment saved.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Reports</h2>
+    <ul>
+      {% for report in reports %}
+      <li><a href="{{ url_for('admin_saved_report', project_id=entry.id, report_id=report.id) }}">Revision {{ report.revision }}</a> · {{ report.created_at }} UTC</li>
+      {% else %}<li>No reports saved.</li>{% endfor %}
+    </ul>
+  </section>
+{% endblock %}

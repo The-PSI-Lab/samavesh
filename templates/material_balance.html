@@ -20,10 +20,12 @@
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">F</span><h3>Feedstocks</h3></div>
         <div id="feed-list">
+          {% for name, price in feedstocks or [('', '')] %}
           <div class="grid-3 feed-row">
-            <div class="field"><label>Chemical Name</label><input type="text" name="feed_name[]" placeholder="e.g. Methanol"></div>
-            <div class="field"><label>Cost (USD/kg)</label><input type="number" step="any" name="feed_cost[]" placeholder="0.00"></div>
+            <div class="field"><label>Chemical Name</label><input type="text" name="feed_name[]" value="{{ name }}" placeholder="e.g. Methanol"></div>
+            <div class="field"><label>Cost (USD/kg)</label><input type="number" step="any" name="feed_cost[]" value="{{ price }}" placeholder="0.00"></div>
           </div>
+          {% endfor %}
         </div>
         <button type="button" class="btn-ghost" onclick="addFeedRow()" style="margin-top: 12px;">+ Add Feedstock</button>
       </div>
@@ -31,10 +33,12 @@
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">P</span><h3>Product Profile</h3></div>
         <div id="prod-list">
+          {% for name, price in products or [('', '')] %}
           <div class="grid-3 prod-row">
-            <div class="field"><label>Chemical Name</label><input type="text" name="prod_name[]" placeholder="e.g. Formalin"></div>
-            <div class="field"><label>Cost (USD/kg)</label><input type="number" step="any" name="prod_cost[]" placeholder="0.00"></div>
+            <div class="field"><label>Chemical Name</label><input type="text" name="prod_name[]" value="{{ name }}" placeholder="e.g. Formalin"></div>
+            <div class="field"><label>Cost (USD/kg)</label><input type="number" step="any" name="prod_cost[]" value="{{ price }}" placeholder="0.00"></div>
           </div>
+          {% endfor %}
         </div>
         <button type="button" class="btn-ghost" onclick="addProdRow()" style="margin-top: 12px;">+ Add Product</button>
       </div>

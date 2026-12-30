@@ -176,13 +176,14 @@
 
   <!-- ACTIONS -->
   <div class="actions">
-    <button onclick="showPrintModal()" class="btn">PDF / Print</button>
+    <button onclick="{{ 'window.print()' if hosted_auth else 'showPrintModal()' }}" class="btn">PDF / Print</button>
     <a href="{{ url_for('analysis', eq_type='heat_exchanger') }}" class="btn">+ Add Equipment</a>
     <a href="{{ url_for('net_capex') }}" class="btn">Net CapEx</a>
   </div>
 
 </div>
 
+{% if not hosted_auth %}
 <!-- PRINT PERMISSION MODAL -->
 <div id="printModal" class="modal-overlay" onclick="closePrintModalOnOuterClick(event)">
   <div class="modal-container">
@@ -405,9 +406,11 @@
   }
 </style>
 
+{% endif %}
 <script id="tea-data" type="application/json">{{ chart_data | tojson }}</script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 
+{% if not hosted_auth %}
 <script>
   let currentRequestId = null;
   let mailboxInterval = null;
@@ -610,5 +613,6 @@
     .catch(err => console.error("Error fetching mailbox:", err));
   }
 </script>
+{% endif %}
 </body>
 </html>

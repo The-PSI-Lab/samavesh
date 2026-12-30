@@ -1,0 +1,6 @@
+{% extends 'admin_base.html' %}
+{% block title %}Saved report{% endblock %}
+{% block content %}
+  <h1 class="page-title">Saved report</h1>
+  <pre class="panel" style="white-space: pre-wrap">{{ snapshot|tojson(indent=2) }}</pre>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'admin_base.html' %}
+{% block title %}Saved reports{% endblock %}
+{% block navigation %}<a class="back-link" href="{{ url_for('plant_specs') }}">← My projects</a>{% endblock %}
+{% block content %}
+  <h1 class="page-title">Saved reports for {{ entry.code }}</h1>
+  <ul class="panel">
+    {% for report in reports %}
+    <li><a href="{{ url_for('saved_report', project_id=entry.id, report_id=report.id) }}">Revision {{ report.revision }}</a> · {{ report.created_at }} UTC</li>
+    {% else %}<li>No reports saved.</li>{% endfor %}
+  </ul>
+{% endblock %}

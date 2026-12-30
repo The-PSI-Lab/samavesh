@@ -1,8 +1,11 @@
 import copy
 import math
+import os
+import secrets
 from types import SimpleNamespace
 
 from flask import Flask, render_template, request, session, url_for, jsonify, redirect
+from master_projects import calculate_endpoint, register as register_master_projects
 from tea_engine import (
     units,
     hx,
@@ -15,7 +18,7 @@ from tea_engine import (
 )
 
 app = Flask(__name__)
-app.secret_key = "samavesh-psi-lab-2026"
+app.secret_key = os.getenv("SAMAVESH_SECRET_KEY") or secrets.token_hex(32)
 
 TEAM = [
     "Srikar Nemani",
@@ -62,6 +65,8 @@ def team():
 
 @app.route("/plant-specs", methods=["GET", "POST"])
 def plant_specs():
+    if app.config["SUPABASE_URL"]:
+        return hosted_plant_specs()
     if request.method == "POST":
         session["project_id"] = request.form.get("project_id", "")
         session["user_name"] = request.form.get("user_name", "")
@@ -85,7 +90,7 @@ def material_balance():
         from flask import redirect, url_for
         return redirect(url_for("equipment"))
     return render_template("material_balance.html",
-                           feedstocks=[], products=[])
+                           feedstocks=session.get("feedstocks", []), products=session.get("products", []))
 
 
 @app.route("/equipment")
@@ -618,7 +623,7 @@ def _track_equipment(equip_tag, name, purchase_cost, capex, opex, econ,
                      plant_life, discount_rate, currency, symbol, flows,
                      form_data=None):
     equip_tag = equip_tag or "—"
-    form_data = dict(form_data or {})
+    form_data = {key: value for key, value in (form_data or {}).items() if key != "project_token"}
     equip_list = session.setdefault("equipment_list", [])
     if equip_tag != "—":
         equip_list[:] = [e for e in equip_list
@@ -1122,7 +1127,7 @@ def equipment_list_add():
         "symbol": symbol,
         "currency": currency,
         "flows": [],
-        "form_data": request.form.to_dict(),
+        "form_data": {key: value for key, value in request.form.items() if key != "project_token"},
         "endpoint": request.form.get("calc_route"),
         "bmc": capex.bare_module_cost,
         "contingency_cost": capex.contingency_cost,
@@ -1175,7 +1180,7 @@ def _hydrate_pending(items):
         if e.get("flows"):
             continue
         endpoint = e.get("endpoint") or (e.get("form_data") or {}).get("calc_route")
-        if not endpoint or endpoint not in app.view_functions:
+        if not endpoint or not calculate_endpoint(app, endpoint):
             continue
         try:
             with app.test_request_context(url_for(endpoint), method="POST",
@@ -1334,13 +1339,13 @@ def equipment_edit(i):
 
     updated = dict(stored)
     for k, v in request.form.items():
-        if k != "_edit_index":
+        if k not in {"_edit_index", "project_token"}:
             updated[k] = v
     fields = [(k, v) for k, v in updated.items() if k not in _EDIT_META_KEYS]
     meta = {k: updated.get(k, "") for k in _EDIT_META_KEYS}
 
     endpoint = entry.get("endpoint") or updated.get("calc_route")
-    if not endpoint or endpoint not in app.view_functions:
+    if not endpoint or not calculate_endpoint(app, endpoint):
         return render_template("equipment_edit.html", entry=entry, index=i,
                                fields=fields, meta=meta,
                                error="Cannot recalculate this equipment type."), 400
@@ -1367,7 +1372,7 @@ def equipment_result(i):
     entry = items[i]
     form_data = entry.get("form_data") or {}
     endpoint = entry.get("endpoint") or form_data.get("calc_route")
-    if not endpoint or endpoint not in app.view_functions:
+    if not endpoint or not calculate_endpoint(app, endpoint):
         return redirect(url_for("equipment_edit", i=i))
     try:
         with app.test_request_context(url_for(endpoint), method="POST",
@@ -1378,6 +1383,9 @@ def equipment_result(i):
             return app.view_functions[endpoint]()
     except Exception:
         return redirect(url_for("equipment_edit", i=i))
+
+
+hosted_plant_specs = register_master_projects(app)
 
 
 if __name__ == "__main__":

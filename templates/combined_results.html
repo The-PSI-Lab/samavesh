@@ -152,10 +152,13 @@
 
   <div class="actions">
     <button onclick="window.print()" class="btn">PDF / Print</button>
+    {% if not readonly_report %}
     <a href="{{ url_for('equipment') }}" class="btn">&larr; Add More Equipment</a>
+    {% if active_project_id %}<a href="{{ url_for('saved_reports', project_id=active_project_id) }}" class="btn">Saved Reports</a>{% endif %}
     <form method="POST" action="{{ url_for('clear_equipment_list') }}" style="display:inline;" onsubmit="return confirm('Clear all added equipment?')">
       <button type="submit" class="btn">Clear Equipment List</button>
     </form>
+    {% endif %}
   </div>
 
 </div>

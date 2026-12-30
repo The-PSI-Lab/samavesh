@@ -1,0 +1,10 @@
+{% extends 'admin_base.html' %}
+{% block content %}
+  <h1 class="page-title">All saved projects</h1>
+  <ul class="panel">
+    {% for entry in projects %}
+    <li><a href="{{ url_for('admin_project', project_id=entry.id) }}">{{ entry.code }}</a>
+      · {{ entry.specs.user_name }} · Revision {{ entry.revision }}</li>
+    {% else %}<li>No projects saved.</li>{% endfor %}
+  </ul>
+{% endblock %}
