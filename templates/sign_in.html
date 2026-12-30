@@ -1,17 +1,34 @@
 {% extends 'admin_base.html' %}
 {% block title %}Sign in{% endblock %}
+{% block auth_head %}
+<meta name="referrer" content="no-referrer">
+<script>
+  const authReturn = new URLSearchParams(window.location.hash.slice(1));
+  if (authReturn.has("access_token") || authReturn.has("error")) {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("auth-return").textContent = authReturn.has("error")
+        ? "This confirmation link is invalid or expired. Sign up again to request a new link."
+        : "Email confirmed. You can sign in now.";
+    });
+  }
+</script>
+{% endblock %}
 {% block navigation %}<a class="back-link" href="{{ url_for('landing') }}">← Home</a>{% endblock %}
 {% block content %}
   <h1 class="page-title">Sign in to SAMAVESH</h1>
+  <p id="auth-return" role="status"></p>
+  {% for message in get_flashed_messages() %}<p class="panel" role="status">{{ message }}</p>{% endfor %}
   {% if error %}<p class="panel" role="alert">{{ error }}</p>{% endif %}
   <form class="panel analysis-form" method="post">
     <input type="hidden" name="project_token" value="{{ project_token }}">
     <label class="field">Email
-      <input type="email" name="email" autocomplete="username" maxlength="320" required>
+      <input type="email" name="email" value="{{ email|default('') }}" autocomplete="username" maxlength="320" required>
     </label>
     <label class="field">Password
       <input type="password" name="password" autocomplete="current-password" maxlength="1024" required>
     </label>
     <button class="btn-run" type="submit">Sign in</button>
   </form>
+  <p><a class="btn-ghost" href="{{ url_for('sign_up') }}">Sign Up</a></p>
 {% endblock %}

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Validation</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
@@ -54,6 +55,7 @@
   </style>
 </head>
 <body>
+  {% include 'session_controls.html' %}
 <div class="page">
 
   <!-- HEADER (centered logo + title + subtitle) -->
@@ -69,10 +71,28 @@
     <div class="row"><span><span class="label">Shell</span> &nbsp; {{ shell_material }}</span><span><span class="label">Tube</span> &nbsp; {{ tube_material }}</span><span><span class="label">Currency</span> &nbsp; {{ currency }}</span></div>
   </div>
 
-  <div style="border:1px solid #bcd; background:#eef6ee; border-radius:6px; padding:10px 16px; margin:0 0 18px; font-size:0.85rem; color:#1d5c2e;">
+  {% if active_project_id and equipment_save_fields is defined and not equipment_saved %}
+  <div class="actions" style="margin: 0 0 18px;">
+    <form method="post" action="{{ url_for(request.endpoint) }}">
+      <input type="hidden" name="project_token" value="{{ project_token }}">
+      <input type="hidden" name="save_project" value="{{ active_project_id }}">
+      <input type="hidden" name="_save_id" value="{{ equipment_save_id }}">
+      {% for name, value in equipment_save_fields.items() %}
+      <input type="hidden" name="{{ name }}" value="{{ value }}">
+      {% endfor %}
+      <button type="submit" class="btn" name="save_equipment" value="yes">Save Equipment</button>
+    </form>
+  </div>
+  {% elif equipment_saved or not hosted_auth %}
+  <div role="status" style="border:1px solid #bcd; background:#eef6ee; border-radius:6px; padding:10px 16px; margin:0 0 18px; font-size:0.85rem; color:#1d5c2e;">
+    {% if equipment_saved %}
+    Equipment saved to this project. &nbsp;&mdash;&nbsp;
+    {% else %}
     &#10003; <strong>{{ tag_id }}</strong> ({{ hx_type }}) added to project equipment &nbsp;&mdash;&nbsp;
+    {% endif %}
     <a href="{{ url_for('combined_results') }}" style="color:#1d5c2e; font-weight:700; text-decoration:underline;">View Combined Results</a>
   </div>
+  {% endif %}
 
   <!-- 1. ECONOMIC SUMMARY -->
   <div class="rpt-section">

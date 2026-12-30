@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Admin projects{% endblock %} | S.A.M.A.V.E.S.H.</title>
+  {% block auth_head %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script defer src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
 <body>
+  {% include 'session_controls.html' %}
   <nav class="top-bar">
     {% block navigation %}
     <a class="back-link" href="{{ url_for('plant_specs') }}">← My projects</a>

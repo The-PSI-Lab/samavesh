@@ -5,7 +5,7 @@ import secrets
 from types import SimpleNamespace
 
 from flask import Flask, render_template, request, session, url_for, jsonify, redirect
-from master_projects import calculate_endpoint, register as register_master_projects
+from master_projects import SAVE_CONTROLS, calculate_endpoint, register as register_master_projects
 from tea_engine import (
     units,
     hx,
@@ -623,11 +623,14 @@ def _track_equipment(equip_tag, name, purchase_cost, capex, opex, econ,
                      plant_life, discount_rate, currency, symbol, flows,
                      form_data=None):
     equip_tag = equip_tag or "—"
-    form_data = {key: value for key, value in (form_data or {}).items() if key != "project_token"}
+    form_data = {key: value for key, value in (form_data or {}).items() if key not in SAVE_CONTROLS}
     equip_list = session.setdefault("equipment_list", [])
     if equip_tag != "—":
         equip_list[:] = [e for e in equip_list
                          if not (e["tag"] == equip_tag and e["name"] == name)]
+    elif form_data.get("_save_id"):
+        equip_list[:] = [e for e in equip_list
+                         if (e.get("form_data") or {}).get("_save_id") != form_data["_save_id"]]
     equip_list.append({
         "tag": equip_tag,
         "name": name,
@@ -1127,7 +1130,7 @@ def equipment_list_add():
         "symbol": symbol,
         "currency": currency,
         "flows": [],
-        "form_data": {key: value for key, value in request.form.items() if key != "project_token"},
+        "form_data": {key: value for key, value in request.form.items() if key not in SAVE_CONTROLS},
         "endpoint": request.form.get("calc_route"),
         "bmc": capex.bare_module_cost,
         "contingency_cost": capex.contingency_cost,
@@ -1154,7 +1157,7 @@ _FIN_FORM_KEYS = {
     "purchase_cost", "bare_module_factor", "contingency_pct",
     "working_capital_pct", "utility_cost", "utility_cost_unit",
     "operating_hours", "maintenance_pct", "discount_rate", "plant_life",
-    "currency", "pump_efficiency", "_edit_index",
+    "currency", "pump_efficiency", "_edit_index", "_save_id",
 }
 
 
@@ -1320,7 +1323,7 @@ def combined_results():
         team=TEAM, project_id=session.get("project_id", ""))
 
 
-_EDIT_META_KEYS = {"equipment", "mode", "equip_name", "calc_route"}
+_EDIT_META_KEYS = {"equipment", "mode", "equip_name", "calc_route", "_save_id"}
 
 
 @app.route("/equipment-edit/<int:i>", methods=["GET", "POST"])

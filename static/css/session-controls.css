@@ -1,0 +1,51 @@
+.session-controls {
+  position: fixed;
+  inset-block-start: 10px;
+  inset-inline-end: 12px;
+  margin: 0;
+  z-index: 1100;
+}
+
+.session-controls button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #8ab4f8;
+  border-radius: 6px;
+  background: #101f34;
+  color: #fff;
+  font: 600 0.85rem system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.session-controls button:hover,
+.session-controls button:focus-visible {
+  background: #24476e;
+}
+
+.session-controls ~ .top-bar {
+  padding-inline-end: 110px;
+}
+
+.session-controls ~ .page {
+  padding-block-start: 30px;
+}
+
+@media (max-width: 640px) {
+  .session-controls {
+    inset-block-start: 6px;
+    inset-inline-end: 8px;
+  }
+  .session-controls ~ .top-bar {
+    padding-inline-end: 94px;
+  }
+}
+
+@media print {
+  .session-controls {
+    display: none !important;
+  }
+  .session-controls ~ .page {
+    padding-block-start: 0;
+  }
+}

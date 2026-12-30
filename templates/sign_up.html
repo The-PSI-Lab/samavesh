@@ -1,0 +1,21 @@
+{% extends 'admin_base.html' %}
+{% block title %}Sign Up{% endblock %}
+{% block navigation %}<a class="back-link" href="{{ url_for('sign_in') }}">← Sign in</a>{% endblock %}
+{% block content %}
+  <h1 class="page-title">Sign Up for SAMAVESH</h1>
+  {% if error %}<p class="panel" role="alert">{{ error }}</p>{% endif %}
+  <form class="panel analysis-form" method="post">
+    <input type="hidden" name="project_token" value="{{ project_token }}">
+    <label class="field">Email
+      <input type="email" name="email" value="{{ email|default('') }}" autocomplete="username" maxlength="320" required>
+    </label>
+    <label class="field">Password
+      <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+    </label>
+    <label class="field">Confirm password
+      <input type="password" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="72" required>
+    </label>
+    <button class="btn-run" type="submit">Sign Up</button>
+  </form>
+  <p>Already have an account? <a href="{{ url_for('sign_in') }}">Sign in</a></p>
+{% endblock %}

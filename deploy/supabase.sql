@@ -46,6 +46,14 @@ CREATE TABLE IF NOT EXISTS samavesh.reports (
     UNIQUE (project_id, revision)
 );
 
+CREATE TABLE IF NOT EXISTS samavesh.auth_sessions (
+    session_digest text PRIMARY KEY,
+    account_id text NOT NULL,
+    encrypted_access_token text NOT NULL,
+    expires_at bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_expiry ON samavesh.auth_sessions (expires_at);
+
 -- Reset grants for the runtime and API roles. API roles only exist on Supabase
 -- or in development databases configured to mirror it.
 REVOKE ALL ON SCHEMA samavesh FROM PUBLIC, samavesh_app;
@@ -68,11 +76,13 @@ GRANT USAGE ON SCHEMA samavesh TO samavesh_app;
 GRANT SELECT, INSERT, UPDATE ON samavesh.projects TO samavesh_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON samavesh.equipment TO samavesh_app;
 GRANT SELECT, INSERT ON samavesh.reports TO samavesh_app;
+GRANT SELECT, INSERT, DELETE ON samavesh.auth_sessions TO samavesh_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA samavesh TO samavesh_app;
 
 ALTER TABLE samavesh.projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE samavesh.equipment ENABLE ROW LEVEL SECURITY;
 ALTER TABLE samavesh.reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE samavesh.auth_sessions ENABLE ROW LEVEL SECURITY;
 
 -- Flask uses one trusted server role. It enforces per-account ownership and
 -- checks the configured admin UUID before allowing cross-account reads.
@@ -96,5 +106,12 @@ DROP POLICY IF EXISTS samavesh_app_select ON samavesh.reports;
 CREATE POLICY samavesh_app_select ON samavesh.reports FOR SELECT TO samavesh_app USING (true);
 DROP POLICY IF EXISTS samavesh_app_insert ON samavesh.reports;
 CREATE POLICY samavesh_app_insert ON samavesh.reports FOR INSERT TO samavesh_app WITH CHECK (true);
+
+DROP POLICY IF EXISTS samavesh_app_select ON samavesh.auth_sessions;
+CREATE POLICY samavesh_app_select ON samavesh.auth_sessions FOR SELECT TO samavesh_app USING (true);
+DROP POLICY IF EXISTS samavesh_app_insert ON samavesh.auth_sessions;
+CREATE POLICY samavesh_app_insert ON samavesh.auth_sessions FOR INSERT TO samavesh_app WITH CHECK (true);
+DROP POLICY IF EXISTS samavesh_app_delete ON samavesh.auth_sessions;
+CREATE POLICY samavesh_app_delete ON samavesh.auth_sessions FOR DELETE TO samavesh_app USING (true);
 
 COMMIT;

@@ -1,8 +1,13 @@
 {% extends 'admin_base.html' %}
-{% block title %}{{ entry.code }} · Admin projects{% endblock %}
+{% block title %}{{ entry.code }} · {{ 'Admin projects' if admin_view else 'Project details' }}{% endblock %}
+{% block navigation %}
+  <a class="back-link" href="{{ url_for('plant_specs') }}">← My projects</a>
+  {% if admin_view %}<a class="back-link" href="{{ url_for('admin_projects') }}">Admin projects</a>{% endif %}
+{% endblock %}
 {% block content %}
   <h1 class="page-title">{{ entry.code }}</h1>
-  <p>Owner {{ entry.owner_id }} · Revision {{ entry.revision }}</p>
+  <p>{% if admin_view %}Owner {{ entry.owner_id }} · {% endif %}Revision {{ entry.revision }}</p>
+  {% if earlier_workflow %}<p>This project uses the earlier calculation format. Its saved inputs and reports are available to view.</p>{% endif %}
   <section class="panel">
     <h2>Specifications</h2>
     <dl>{% for key, value in entry.specs.items() %}
@@ -25,7 +30,7 @@
     <h2>Reports</h2>
     <ul>
       {% for report in reports %}
-      <li><a href="{{ url_for('admin_saved_report', project_id=entry.id, report_id=report.id) }}">Revision {{ report.revision }}</a> · {{ report.created_at }} UTC</li>
+      <li><a href="{{ url_for('admin_saved_report' if admin_view else 'saved_report', project_id=entry.id, report_id=report.id) }}">Revision {{ report.revision }}</a> · {{ report.created_at }} UTC</li>
       {% else %}<li>No reports saved.</li>{% endfor %}
     </ul>
   </section>

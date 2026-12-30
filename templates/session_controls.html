@@ -1,0 +1,7 @@
+{% if signed_in %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/session-controls.css') }}">
+<form class="session-controls" method="post" action="{{ url_for('sign_out') }}">
+  <input type="hidden" name="project_token" value="{{ project_token }}">
+  <button type="submit">Sign Out</button>
+</form>
+{% endif %}

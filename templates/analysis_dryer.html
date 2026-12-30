@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+  {% include 'session_controls.html' %}
   <nav class="top-bar">
     <a href="{{ url_for('equipment') }}" class="back-link">&larr; Back</a>    <span class="top-title">Dryer Analysis</span>
   </nav>

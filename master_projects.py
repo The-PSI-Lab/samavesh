@@ -21,6 +21,7 @@ WORKFLOW = "master-dashboard-v1"
 SPEC_FIELDS = ("project_id", "user_name", "project_desc", "plant_capacity", "cepei")
 MATERIAL_FIELDS = ("feedstocks", "products")
 EQUIPMENT_KEY = "equipment_list"
+SAVE_CONTROLS = {"project_token", "save_equipment", "save_project"}
 STATE_ROUTES = {
     "material_balance", "equipment", "equipment_list", "equipment_list_add",
     "clear_equipment_list", "combined_results", "equipment_edit", "equipment_result",
@@ -62,7 +63,15 @@ def register(app):
         if "project_token" not in session:
             session["project_token"] = uuid4().hex
         active = g.get("master_project")
-        return {"project_token": session["project_token"], "active_project_id": active["id"] if active else None}
+        values = {"project_token": session["project_token"], "active_project_id": active["id"] if active else None}
+        if active and calculate_endpoint(app, request.endpoint):
+            values.update(
+                equipment_save_fields={key: value for key, value in request.form.items()
+                                       if key not in SAVE_CONTROLS and key != "_save_id"},
+                equipment_save_id=request.form.get("_save_id") or uuid4().hex,
+                equipment_saved=request.form.get("save_equipment") == "yes",
+            )
+        return values
 
     @app.before_request
     def load_project():
@@ -83,6 +92,10 @@ def register(app):
             with db() as connection:
                 active = project(connection, selected, account_id())
                 if is_master_project(active):
+                    if is_calculation and request.form.get("save_equipment") == "yes":
+                        csrf()
+                        if request.form.get("save_project") != str(selected):
+                            abort(409, "The active project changed. Run the calculation again before saving.")
                     entries = schedule(connection, selected)
                     items = [row["outputs"] | {"form_data": row["inputs"]} for row in entries]
                     session.update({key: active["specs"].get(key, "") for key in SPEC_FIELDS})
@@ -124,6 +137,8 @@ def register(app):
         for key in SPEC_FIELDS:
             session.pop(key, None)
         if response.status_code >= 400:
+            return response
+        if calculate_endpoint(app, request.endpoint) and request.form.get("save_equipment") != "yes":
             return response
 
         try:
@@ -189,7 +204,7 @@ def register(app):
                     return redirect(url_for("material_balance"))
                 except DuplicateRecord:
                     error = "That Project ID is already in use for your account. Choose another ID or open it below."
-        projects = [entry for entry in list_projects(account_id()) if is_master_project(entry)]
+        projects = [entry | {"can_open": bool(is_master_project(entry))} for entry in list_projects(account_id())]
         return render_template("plant_specs.html", projects=projects, error=error), 400 if error else 200
 
     @app.post("/projects/<int:project_id>/open")
@@ -210,11 +225,16 @@ def register(app):
         return render_template("admin_projects.html", projects=list_projects(None))
 
     @app.get("/admin/projects/<int:project_id>")
+    @app.get("/projects/<int:project_id>/details", endpoint="project_details")
     def admin_project(project_id):
-        if not is_admin():
-            abort(403)
+        admin_view = request.endpoint == "admin_project"
+        if admin_view:
+            if not is_admin():
+                abort(403)
+        elif not account_id():
+            abort(404)
         with db() as connection:
-            entry = project(connection, project_id)
+            entry = project(connection, project_id, None if admin_view else account_id())
             if not entry:
                 abort(404)
             items = schedule(connection, project_id)
@@ -222,7 +242,8 @@ def register(app):
                 "SELECT id, revision, created_at FROM reports WHERE project_id = ? ORDER BY revision DESC",
                 (project_id,),
             ))
-        return render_template("admin_project.html", entry=entry, items=items, reports=reports)
+        return render_template("admin_project.html", entry=entry, items=items, reports=reports,
+                               admin_view=admin_view, earlier_workflow=not is_master_project(entry))
 
     @app.get("/projects/<int:project_id>/reports/<int:report_id>")
     @app.get("/admin/projects/<int:project_id>/reports/<int:report_id>",
@@ -236,7 +257,7 @@ def register(app):
         with db() as connection:
             owner = None if admin_view else account_id()
             entry = project(connection, project_id, owner)
-            if not entry or (not admin_view and not is_master_project(entry)):
+            if not entry:
                 abort(404)
             rows = records(connection.execute(
                 "SELECT snapshot FROM reports WHERE project_id = ? AND id = ?", (project_id, report_id)
@@ -246,7 +267,7 @@ def register(app):
         snapshot = rows[0]["snapshot"]
         if snapshot.get("workflow") == WORKFLOW:
             return render_template("combined_results.html", readonly_report=True, **snapshot["report"])
-        return render_template("previous_report.html", snapshot=snapshot)
+        return render_template("previous_report.html", snapshot=snapshot, admin_view=admin_view)
 
     @app.get("/projects/<int:project_id>/reports")
     def saved_reports(project_id):
@@ -254,7 +275,7 @@ def register(app):
             abort(404)
         with db() as connection:
             entry = project(connection, project_id, account_id())
-            if not is_master_project(entry):
+            if not entry:
                 abort(404)
             reports = records(connection.execute(
                 "SELECT id, revision, created_at FROM reports WHERE project_id = ? ORDER BY revision DESC",

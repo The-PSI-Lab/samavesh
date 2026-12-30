@@ -8,20 +8,37 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+  {% include 'session_controls.html' %}
   <nav class="top-bar">
     <a href="{{ url_for('landing') }}" class="back-link">← Home</a>    <span class="top-title">Plant Specifications</span>
     {% if hosted_auth %}
     {% if hosted_admin %}<a class="back-link" href="{{ url_for('admin_projects') }}">Admin projects</a>{% endif %}
-    <form method="post" action="{{ url_for('sign_out') }}">
-      <input type="hidden" name="project_token" value="{{ project_token }}">
-      <button class="btn-ghost" type="submit">Sign out</button>
-    </form>
     {% endif %}
   </nav>
 
   <main class="container">
     <h2 class="page-title">Plant Specifications</h2>
     <p class="page-subtitle">Enter the basic project details before proceeding to equipment analysis</p>
+
+    {% if hosted_auth %}
+    <section class="panel">
+      <h3>Saved projects</h3>
+      {% for entry in projects %}
+      {% if entry.can_open %}
+      <form method="post" action="{{ url_for('open_saved_project', project_id=entry.id) }}">
+        <input type="hidden" name="project_token" value="{{ project_token }}">
+        <button class="btn-ghost" type="submit">Open {{ entry.code }}</button>
+        <a href="{{ url_for('saved_reports', project_id=entry.id) }}">Reports</a>
+      </form>
+      {% else %}
+      <p><a class="btn-ghost" href="{{ url_for('project_details', project_id=entry.id) }}">View {{ entry.code }}</a>
+         <a href="{{ url_for('saved_reports', project_id=entry.id) }}">Reports</a> · Earlier workflow</p>
+      {% endif %}
+      {% else %}
+      <p>No saved projects for this account.</p>
+      {% endfor %}
+    </section>
+    {% endif %}
 
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form action="{{ url_for('plant_specs') }}" method="POST" class="analysis-form">
@@ -56,18 +73,6 @@
 
       <button type="submit" class="btn-run">Save & Proceed →</button>
     </form>
-    {% if projects %}
-    <section class="panel">
-      <h3>Saved projects</h3>
-      {% for entry in projects %}
-      <form method="post" action="{{ url_for('open_saved_project', project_id=entry.id) }}">
-        <input type="hidden" name="project_token" value="{{ project_token }}">
-        <button class="btn-ghost" type="submit">Open {{ entry.code }}</button>
-        <a href="{{ url_for('saved_reports', project_id=entry.id) }}">Reports</a>
-      </form>
-      {% endfor %}
-    </section>
-    {% endif %}
   </main>
 
   <footer class="page-footer">    <small>&copy; 2026 The PSI Lab, IIT Kharagpur</small>
