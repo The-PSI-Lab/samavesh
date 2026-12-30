@@ -62,9 +62,16 @@ def screenshot(page, path):
     page.screenshot(path=path, full_page=True, animations="disabled", timeout=15000)
 
 
+def reveal(field):
+    details = field.locator("xpath=ancestor::details[not(@open)]")
+    if details.count():
+        details.first.locator(":scope > summary").click()
+
+
 def enter(page, values):
     for key, value in values.items():
         field = page.locator(f'[name="{key}"]').first
+        reveal(field)
         if field.evaluate("(node) => node.tagName") == "SELECT":
             field.select_option(str(value))
         else:
@@ -86,7 +93,9 @@ def materials(page, feed, products):
             if index:
                 page.get_by_role("button", name=add, exact=True).click()
             for key, value in (("name", name), ("quantity", amount), ("cost", price)):
-                page.locator(f'[name="{prefix}_{key}[]"]').nth(index).fill(str(value))
+                field = page.locator(f'[name="{prefix}_{key}[]"]').nth(index)
+                reveal(field)
+                field.fill(str(value))
     page.get_by_role("button", name="Save & Start Estimating Equipment Costs").click()
     assert page.url.endswith("/equipment")
 
@@ -96,20 +105,24 @@ def equipment(page, base, kind, values, *, save=True, edit=None, expected_error=
     if edit is not None:
         url += f"?edit={edit}"
     page.goto(url)
-    assert "Financial Analysis" not in page.locator("main").inner_text()
+    assert page.get_by_role("heading", name="Financial Analysis").is_visible()
     enter(page, values)
-    page.get_by_role("button", name="Calculate Equipment Costs").click()
+    page.get_by_role("button", name="See Results").click()
     if expected_error:
         assert expected_error in page.get_by_role("alert").inner_text()
         return
     assert "Net Present Value" not in page.locator("main").inner_text()
     assert "Installed capital contribution" in page.locator("main").inner_text()
+    if kind == "pump" and edit is None:
+        page.get_by_role("button", name="PDF / Print").click()
+        assert page.get_by_role("heading", name="Print Authorization Required").is_visible()
+        page.get_by_role("button", name="Cancel").click()
     if save:
         page.get_by_role("button", name="Save Equipment").click()
         assert page.url.endswith("/equipment")
 
 
-def analysis(page, base, settings, export=None):
+def analysis(page, base, settings, export=None, check_offline=False):
     page.goto(base + "/net-capex")
     enter(page, settings)
     page.get_by_role("button", name="Calculate Plant TEA and Save Report").click()
@@ -122,6 +135,16 @@ def analysis(page, base, settings, export=None):
         download.value.save_as(export)
     page.get_by_role("link", name="View TEA report").click()
     assert page.get_by_role("heading", name="Plant Techno-economic Analysis").is_visible()
+    page.locator("#chart-discount-sens .main-svg").first.wait_for(state="attached")
+    assert page.locator(".js-plotly-plot").count() == 6
+    if check_offline:
+        offline = page.context.new_page()
+        try:
+            offline.set_content(download.value.path().read_text(encoding="utf-8"))
+            offline.locator("#chart-discount-sens .main-svg").first.wait_for(state="attached")
+            assert offline.locator(".js-plotly-plot").count() == 6
+        finally:
+            offline.close()
     return int(href.rsplit("/", 1)[-1])
 
 
@@ -148,6 +171,10 @@ def run(original, out, chrome):
         try:
             with urlopen(baseline.base) as response:
                 baseline_home = response.read()
+            baseline_panels = {}
+            for kind in FORMS:
+                page.goto(baseline.base + "/analysis/" + kind)
+                baseline_panels[kind] = page.locator(".panel-head h3").all_text_contents()
             for path, label in (("/", "home"), ("/plant-specs", "plant"), ("/equipment", "equipment"), ("/analysis/pump", "pump")):
                 page.goto(baseline.base + path)
                 screenshot(page, out / f"original-{label}.png")
@@ -161,15 +188,35 @@ def run(original, out, chrome):
                 screenshot(page, out / f"modified-{label}.png")
             with urlopen(base) as response:
                 assert response.read() == baseline_home
+            for kind in FORMS:
+                page.goto(base + "/analysis/" + kind)
+                assert page.locator(".panel-head h3").all_text_contents() == baseline_panels[kind]
+            toggle = page.locator("#theme-toggle")
+            theme = page.locator("html").get_attribute("data-theme")
+            toggle.click()
+            other_theme = page.locator("html").get_attribute("data-theme")
+            assert theme != other_theme
+            page.goto(base + "/net-capex")
+            assert page.locator("html").get_attribute("data-theme") == other_theme
+            toggle.click()
             create(page, base, "UI-LIFECYCLE")
             materials(page, [("Feed", 500, 1)], [("Product", 500, 20), ("By-product", 100, 2)])
             page.goto(base + "/analysis/pump")
+            assert page.locator('[name="cost_basis"]').is_visible()
+            assert not page.locator('[name="installed_cost"]').is_visible()
+            assert not page.locator('[name="motor_efficiency"]').is_visible()
+            page.locator('[name="power_basis"]').select_option("shaft")
+            assert page.locator('[name="motor_efficiency"]').is_visible()
+            page.locator('[name="power_basis"]').select_option("electrical")
+            page.locator("#use-metered-utility").check()
+            assert page.locator('[name="metered_utility_cost"]').is_visible()
+            page.locator("#use-metered-utility").uncheck()
             screenshot(page, out / "modified-pump.png")
             for kind in FORMS:
                 equipment(page, base, kind, dict(tag_id=kind, cost_basis="installed", installed_cost=100, cost_source="Validation quote"))
             equipment(page, base, "pump", dict(tag_id="P2", purchase_cost=100, bare_module_factor=2,
                       cost_source="Validation quote", power=2, power_unit="kW", quantity=2))
-            first = analysis(page, base, {})
+            first = analysis(page, base, {}, check_offline=True)
             first_data = snapshot(db, first)
             assert len(first_data["equipment"]) == 19
             assert first_data["result"]["installed"] == 2200
@@ -180,6 +227,7 @@ def run(original, out, chrome):
             server = Server(ROOT, db, out / "modified.log", port=server.port)
             context.clear_cookies()
             page.goto(base + "/plant-specs")
+            page.get_by_text("Open a saved project", exact=True).click()
             page.get_by_role("button", name="UI-LIFECYCLE · UI-LIFECYCLE").click()
             item = next(item for item in first_data["equipment"] if item["tag"] == "P2")
             equipment(page, base, "pump", {"tag_id": "P2", "quantity": 3}, edit=item["id"])
@@ -187,7 +235,7 @@ def run(original, out, chrome):
             assert "Project inputs changed" in page.locator("main").inner_text()
             second = analysis(page, base, {})
             assert snapshot(db, second)["result"]["installed"] == 2400
-            page.goto(base + "/equipment")
+            page.goto(base + "/net-capex")
             page.once("dialog", lambda dialog: dialog.accept())
             page.locator(f'form[action="/equipment/{item["id"]}/remove"] button').click()
             third = analysis(page, base, {})
@@ -222,7 +270,7 @@ def run(original, out, chrome):
                     output.append({"feed_t_y": capacity, "method": "SI S3 equipment schedule", **{
                         k: schedule_result[k] for k in ("installed", "tci", "opex", "msp")
                     }})
-                    page.goto(base + "/equipment")
+                    page.goto(base + "/net-capex")
                     while page.get_by_role("button", name="Remove", exact=True).count():
                         page.once("dialog", lambda dialog: dialog.accept())
                         page.get_by_role("button", name="Remove", exact=True).first.click()

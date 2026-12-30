@@ -1,8 +1,9 @@
-"""Local project records and immutable analysis snapshots."""
+"""Project records and immutable analysis snapshots in SQLite or Postgres."""
 
 import json
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 
 
@@ -44,14 +45,63 @@ def encode(value):
 
 
 def records(cursor, *fields):
-    return [
-        dict(row) | {field: json.loads(row[field]) for field in fields}
-        for row in cursor
-    ]
+    return [unpack(row, *fields) for row in cursor]
+
+
+def unpack(row, *fields):
+    result = dict(row)
+    for field in fields:
+        result[field] = json.loads(result[field])
+    for key, value in result.items():
+        if isinstance(value, datetime):
+            result[key] = value.isoformat(sep=" ", timespec="seconds")
+    return result
+
+
+class DuplicateRecord(Exception):
+    pass
+
+
+class StorageUnavailable(Exception):
+    pass
+
+
+class PostgresQueries:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, statement, parameters=()):
+        from psycopg.errors import UniqueViolation
+
+        try:
+            return self.connection.execute(statement.replace("?", "%s"), parameters)
+        except UniqueViolation:
+            raise DuplicateRecord from None
 
 
 @contextmanager
-def database(path, *, write=False):
+def postgres_database(dsn, *, write):
+    import psycopg
+    from psycopg.errors import InsufficientPrivilege, InvalidSchemaName, UndefinedTable
+    from psycopg.rows import dict_row
+
+    try:
+        with psycopg.connect(dsn, connect_timeout=5, row_factory=dict_row) as connection:
+            if not write:
+                connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            connection.execute("SET LOCAL search_path TO samavesh, pg_catalog")
+            connection.execute("SET LOCAL TIME ZONE 'UTC'")
+            yield PostgresQueries(connection)
+    except (psycopg.OperationalError, InsufficientPrivilege, InvalidSchemaName, UndefinedTable):
+        raise StorageUnavailable from None
+
+
+@contextmanager
+def database(path, *, write=False, dsn=None):
+    if dsn:
+        with postgres_database(dsn, write=write) as connection:
+            yield connection
+        return
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path)
@@ -66,12 +116,42 @@ def database(path, *, write=False):
         connection.close()
 
 
-def project(connection, project_id):
-    rows = records(
-        connection.execute("SELECT * FROM projects WHERE id = ?", (project_id,)),
-        "specs", "materials", "assumptions",
-    )
-    return next(iter(rows), None)
+def create_project(connection, code, specs, owner=None):
+    if owner is None:
+        query = "INSERT INTO projects(code, specs) VALUES (?, ?) RETURNING id"
+        params = (code, encode(specs))
+    else:
+        query = "INSERT INTO projects(code, specs, owner_id) VALUES (?, ?, ?) RETURNING id"
+        params = (code, encode(specs), owner)
+    return connection.execute(query, params).fetchone()["id"]
+
+
+def project(connection, project_id, owner=None, *, lock=False):
+    query = "SELECT * FROM projects WHERE id = ?"
+    parameters = (project_id,)
+    if owner is not None:
+        query += " AND owner_id = ?"
+        parameters += (owner,)
+    if lock and isinstance(connection, PostgresQueries):
+        query += " FOR UPDATE"
+    row = connection.execute(query, parameters).fetchone()
+    return unpack(row, "specs", "materials", "assumptions") if row is not None else None
+
+
+def project_list(connection, owner=None, *, limit=None, offset=0):
+    columns = "id, code, specs, revision, modified_at"
+    if isinstance(connection, PostgresQueries):
+        columns += ", owner_id"
+    query = "SELECT " + columns + " FROM projects"
+    parameters = ()
+    if owner is not None:
+        query += " WHERE owner_id = ?"
+        parameters = (owner,)
+    query += " ORDER BY modified_at DESC, id DESC"
+    if limit is not None:
+        query += " LIMIT ? OFFSET ?"
+        parameters += (limit, offset)
+    return records(connection.execute(query, parameters), "specs")
 
 
 def schedule(connection, project_id):

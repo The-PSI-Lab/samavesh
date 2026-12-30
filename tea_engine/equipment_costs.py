@@ -341,10 +341,11 @@ def calculate_equipment(kind, values, project, models):
         if tariff_unit not in ENERGY_TARIFFS:
             raise ValueError("Use an energy-denominated utility tariff or enter metered annual expenditure.")
         consumption = power * hours * quantity
-        utilities.append(dict(name=utility_name, annual_kwh=consumption, tariff=tariff,
+        utilities.append(dict(name=utility_name, power_kw=power, annual_kwh=consumption, tariff=tariff,
                               tariff_unit=tariff_unit, annual_value=consumption * tariff * ENERGY_TARIFFS[tariff_unit]))
     energy_amount = sum(row["annual_value"] for row in utilities)
-    maintenance = installed * quantity * number(values, "maintenance_pct", 0, maximum=100) / 100
+    maintenance_pct = number(values, "maintenance_pct", 0, maximum=100)
+    maintenance = installed * quantity * maintenance_pct / 100
     purchased = energy_amount if mode == "purchased" else 0
     purchased += quantity * number(values, "metered_utility_cost", 0)
     other = quantity * number(values, "other_equipment_opex", 0)
@@ -357,7 +358,8 @@ def calculate_equipment(kind, values, project, models):
         warnings.append("Valve pressure loss is excluded from utilities. It is normally included in the supplying pump duty.")
     return dict(tag=tag, label=label, quantity=quantity, currency=project["currency"],
                 purchase_cost=None if purchase is None else purchase * quantity, installed_cost=installed * quantity,
-                utilities=utilities, utility_expenditure=purchased, maintenance=maintenance, other_opex=other,
+                utilities=utilities, operating_hours=hours, energy_mode=mode, maintenance_pct=maintenance_pct,
+                utility_expenditure=purchased, maintenance=maintenance, other_opex=other,
                 total_opex=purchased + maintenance + other,
                 avoided_expenditure=energy_amount if mode == "avoided" else 0,
                 export_revenue=energy_amount if mode == "export" else 0,

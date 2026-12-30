@@ -1,0 +1,20 @@
+{% extends 'admin_base.html' %}
+{% block content %}
+  <h1 class="page-title">All saved projects</h1>
+  <div class="panel">
+    {% if projects %}
+    <ul>
+      {% for entry in projects %}
+      <li>
+        <a href="{{ url_for('admin_project', project_id=entry.id) }}">{{ entry.code }} · {{ entry.specs.project_name }}</a>
+        — {{ entry.specs.user_name }} · Revision {{ entry.revision }} · {{ entry.modified_at }} UTC
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No projects on this page.</p>
+    {% endif %}
+    {% if page > 1 %}<a class="btn-ghost" href="{{ url_for('admin_projects', page=page-1) }}">Previous page</a>{% endif %}
+    {% if has_next %}<a class="btn-ghost" href="{{ url_for('admin_projects', page=page+1) }}">Next page</a>{% endif %}
+  </div>
+{% endblock %}

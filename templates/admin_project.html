@@ -1,0 +1,59 @@
+{% extends 'admin_base.html' %}
+{% block title %}{{ active.code }} · Admin projects{% endblock %}
+
+{% macro fields(values) %}
+  <dl>
+    {% for key, value in values.items() if value is not none and value != '' %}
+    <dt><strong>{{ key|replace('_', ' ')|capitalize }}</strong></dt>
+    <dd>
+      {% if value is mapping or (value is iterable and value is not string) %}
+      <pre style="white-space: pre-wrap; overflow-wrap: anywhere">{{ value|tojson(indent=2) }}</pre>
+      {% else %}{{ value }}{% endif %}
+    </dd>
+    {% endfor %}
+  </dl>
+{% endmacro %}
+
+{% block content %}
+  <h1 class="page-title">{{ active.code }} · {{ active.specs.project_name }}</h1>
+  <p>Owner account {{ active.owner_id }} · Revision {{ active.revision }} · Updated {{ active.modified_at }} UTC</p>
+  <section class="panel">
+    <h2>Plant specifications</h2>
+    {{ fields(active.specs) }}
+  </section>
+  <section class="panel">
+    <h2>Material balance</h2>
+    {% for group, label in [('feedstocks', 'Feedstocks'), ('products', 'Products')] %}
+    <h3>{{ label }}</h3>
+    <ul>
+      {% for row in active.materials.get(group, []) %}
+      <li>{{ row.name }} · {{ row.quantity }} kg/yr · {{ row.price }} {{ active.specs.currency }}/kg</li>
+      {% else %}
+      <li>None saved.</li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Financial assumptions</h2>
+    {% if active.assumptions %}{{ fields(active.assumptions) }}{% else %}<p>No project-specific values saved.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Equipment inputs and outputs</h2>
+    {% for item in items %}
+    <details class="form-options">
+      <summary>{{ item.tag }} · {{ item.outputs.label or item.kind }}</summary>
+      <h3>Inputs</h3>{{ fields(item.inputs) }}
+      <h3>Outputs</h3>{{ fields(item.outputs) }}
+    </details>
+    {% else %}<p>No equipment saved.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Saved plant reports</h2>
+    <ul>
+      {% for report in reports %}
+      <li><a href="{{ url_for('admin_report', project_id=active.id, report_id=report.id) }}">Revision {{ report.revision }} · {{ report.created_at }} UTC</a></li>
+      {% else %}<li>No reports saved.</li>{% endfor %}
+    </ul>
+  </section>
+{% endblock %}

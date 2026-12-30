@@ -5,7 +5,7 @@
   if (!dataEl) return;
 
   var D = JSON.parse(dataEl.textContent);
-  var cur = D.currency || "$";
+  var cur = D.currency ? D.currency + " " : "$";
 
   var BLUE = "#1f6feb";
   var GREEN = "#1f9d6b";
@@ -30,29 +30,37 @@
     return Object.assign({}, BASE_LAYOUT, extra || {});
   }
 
-  // 1. CAPEX breakdown
-  Plotly.newPlot("chart-capex", [{
-    type: "pie",
-    labels: D.capex_breakdown.labels,
-    values: D.capex_breakdown.values,
-    hole: 0.5,
-    sort: false,
-    marker: { colors: [BLUE, "#7fb0f5", AMBER, GREEN] },
-    textinfo: "label+percent",
-    hovertemplate: "%{label}<br>" + cur + "%{value:,.0f}<extra></extra>"
-  }], layout({ title: { text: "CAPEX breakdown" }, showlegend: false }), CONFIG);
+  function plotBreakdown(id, title, breakdown, colors, emptyLabel) {
+    var included = breakdown.values.map(function (value, index) {
+      return { value: value, label: breakdown.labels[index], color: colors[index] };
+    }).filter(function (component) { return component.value > 0; });
+    var plotLayout = layout({
+      title: { text: title },
+      margin: { t: 42, r: 8, b: 20, l: 8 },
+      legend: { orientation: "h", font: { size: 10 } }
+    });
+    if (!included.length) {
+      plotLayout.annotations = [{ text: emptyLabel, x: 0.5, y: 0.5, xref: "paper", yref: "paper", showarrow: false }];
+      plotLayout.xaxis = { visible: false };
+      plotLayout.yaxis = { visible: false };
+    }
+    Plotly.newPlot(id, included.length ? [{
+      type: "pie",
+      labels: included.map(function (component) { return component.label; }),
+      values: included.map(function (component) { return component.value; }),
+      marker: { colors: included.map(function (component) { return component.color; }) },
+      hole: 0.5,
+      sort: false,
+      textinfo: "percent",
+      textposition: "inside",
+      hovertemplate: "%{label}<br>" + cur + "%{value:,.0f}<extra></extra>"
+    }] : [], plotLayout, CONFIG);
+  }
 
-  // 2. OPEX breakdown
-  Plotly.newPlot("chart-opex", [{
-    type: "pie",
-    labels: D.opex_breakdown.labels,
-    values: D.opex_breakdown.values,
-    hole: 0.5,
-    sort: false,
-    marker: { colors: [RED, GREEN] },
-    textinfo: "label+percent",
-    hovertemplate: "%{label}<br>" + cur + "%{value:,.0f}<extra></extra>"
-  }], layout({ title: { text: "OPEX split" }, showlegend: false }), CONFIG);
+  plotBreakdown("chart-capex", "CAPEX breakdown", D.capex_breakdown,
+    [BLUE, "#7fb0f5", "#6454ae", AMBER, GREEN, "#67788c"], "No capital costs");
+  plotBreakdown("chart-opex", "OPEX split", D.opex_breakdown,
+    [RED, GREEN, BLUE, AMBER, "#6454ae", "#67788c"], "No annual operating costs");
 
   // 3. Net cash flow
   var net = D.cashflow.net;
@@ -105,7 +113,8 @@
     title: { text: "NPV sensitivity to drivers" },
     xaxis: { title: "Change in driver (%)", gridcolor: GRID, zeroline: true, zerolinecolor: INK },
     yaxis: { title: "NPV " + cur, gridcolor: GRID, zerolinecolor: INK },
-    legend: { orientation: "h", y: -0.25 }
+    margin: { t: 44, r: 16, b: 76, l: 64 },
+    legend: { orientation: "h", y: -0.42, font: { size: 10 } }
   }), CONFIG);
 
   // 6. Discount-rate sensitivity
@@ -119,13 +128,14 @@
   }];
   var shapes = [{ type: "line", x0: d.rates[0], x1: d.rates[d.rates.length - 1],
                   y0: 0, y1: 0, line: { color: INK, width: 1, dash: "dot" } }];
-  if (D.irr !== null && D.irr !== undefined) {
-    shapes.push({ type: "line", x0: D.irr * 100, x1: D.irr * 100,
+  var irrPercent = D.irr === null || D.irr === undefined ? null : D.irr * 100;
+  if (irrPercent !== null && irrPercent >= d.rates[0] && irrPercent <= d.rates[d.rates.length - 1]) {
+    shapes.push({ type: "line", x0: irrPercent, x1: irrPercent,
                   yref: "paper", y0: 0, y1: 1,
                   line: { color: RED, width: 1.5, dash: "dash" } });
   }
   Plotly.newPlot("chart-discount-sens", traces, layout({
-    title: { text: "Discount-rate sensitivity" + (D.irr ? "  (IRR " + (D.irr * 100).toFixed(1) + "%)" : "") },
+    title: { text: "Discount-rate sensitivity" },
     xaxis: { title: "Discount rate (%)", gridcolor: GRID, zeroline: false },
     yaxis: { title: "NPV " + cur, gridcolor: GRID, zerolinecolor: INK },
     shapes: shapes, showlegend: false

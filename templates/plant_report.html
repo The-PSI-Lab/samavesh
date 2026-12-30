@@ -40,7 +40,7 @@
     </table>
   </section>
   <section class="rpt-section">
-    <h2 class="rpt-section-title">Annual cash flow ({{ project.specs.currency }})</h2>
+    <h2 class="rpt-section-title">Cash Flow Schedule ({{ project.specs.currency }})</h2>
     <div style="overflow-x:auto">
       <table class="rpt cashflow">
         <tr>{% for label in ['Year', 'Revenue', 'OPEX', 'Avoided', 'Depreciation', 'Tax', 'Fixed capital', 'Working capital', 'Residual', 'Net cash', 'Discounted', 'Cumulative'] %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
@@ -49,6 +49,18 @@
         {% endfor %}
       </table>
     </div>
+  </section>
+  <section class="rpt-section">
+    <h2 class="rpt-section-title">Visualisation</h2>
+    <div class="chart-grid">
+      <div class="chart-box"><div id="chart-capex" aria-label="CAPEX breakdown"></div></div>
+      <div class="chart-box"><div id="chart-opex" aria-label="OPEX split"></div></div>
+      <div class="chart-box full"><div id="chart-cashflow" aria-label="Net cash flow vs year"></div></div>
+      <div class="chart-box full"><div id="chart-cumulative" aria-label="Cumulative cash flow vs year"></div></div>
+      <div class="chart-box"><div id="chart-npv-sens" aria-label="NPV sensitivity to drivers"></div></div>
+      <div class="chart-box"><div id="chart-discount-sens" aria-label="Discount-rate sensitivity"></div></div>
+    </div>
+    <p class="chart-note">Each sensitivity curve varies one input at a time. The purchase-cost curve includes the associated installation and maintenance effects. Independently quoted installed costs stay fixed.</p>
   </section>
   <section class="rpt-section">
     <h2 class="rpt-section-title">Equipment schedule and specifications</h2>
@@ -64,5 +76,9 @@
     <p>Construction spending starts at year zero and is spread evenly. Working capital is funded in the last construction year and recovered at the end of operating life. Tax applies to positive operating income after scheduled depreciation, with no tax loss credits. Depreciation uses fixed capital less declared nondepreciable capital. Startup incurs full OPEX and reduces first-year sales. The first product listed is the product repriced to reach zero NPV.</p>
   </section>
   <div class="actions"><button class="btn" onclick="window.print()">Print / Save PDF</button></div>
-</main></body>
+</main>
+<script id="tea-data" type="application/json">{{ charts|tojson }}</script>
+<script>{{ plotly_script|safe }}</script>
+<script>{{ chart_script|safe }}</script>
+</body>
 </html>

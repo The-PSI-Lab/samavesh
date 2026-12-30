@@ -87,16 +87,21 @@ def payback(flows):
     return None
 
 
-def aggregate(project, equipment, inputs):
-    costs = [row["outputs"] for row in equipment]
-    purchase_values = [row["purchase_cost"] for row in costs]
-    purchase = sum(cost for cost in purchase_values if cost is not None)
-    installed = sum(row["installed_cost"] for row in costs)
+def capital_totals(installed, inputs):
     direct_capital = installed + inputs["additional_capital"]
     contingency = direct_capital * inputs["contingency_pct"] / 100
     fixed = direct_capital + contingency
     wc_fraction = inputs["working_capital_pct"] / 100
     working = fixed * wc_fraction / (1 - wc_fraction)
+    return dict(installed=installed, additional_capital=inputs["additional_capital"],
+                contingency=contingency, fixed=fixed, working=working, tci=fixed + working)
+
+
+def aggregate(project, equipment, inputs):
+    costs = [row["outputs"] for row in equipment]
+    purchase_values = [row["purchase_cost"] for row in costs]
+    purchase = sum(cost for cost in purchase_values if cost is not None)
+    capital = capital_totals(sum(row["installed_cost"] for row in costs), inputs)
     feedstocks = project["materials"].get("feedstocks", [])
     products = project["materials"].get("products", [])
     raw_materials = sum(row["quantity"] * row["price"] for row in feedstocks)
@@ -107,24 +112,18 @@ def aggregate(project, equipment, inputs):
     avoided = sum(row["avoided_expenditure"] for row in costs)
     exported = sum(row["export_revenue"] for row in costs)
     revenue = sum(row["quantity"] * row["price"] for row in products) + exported
-    return dict(purchase=purchase, purchase_complete=all(v is not None for v in purchase_values),
-                installed=installed, additional_capital=inputs["additional_capital"],
-                contingency=contingency, fixed=fixed, working=working, tci=fixed + working,
+    return dict(capital, purchase=purchase, purchase_complete=all(v is not None for v in purchase_values),
                 raw_materials=raw_materials, utility=utility, maintenance=maintenance,
                 equipment_other=equipment_other, labor=inputs["labor"], other_opex=inputs["other_opex"],
                 opex=operating, revenue=revenue, export_revenue=exported, avoided=avoided,
                 surplus=revenue + avoided - operating)
 
 
-def analyze(project, equipment, assumptions):
-    inputs = settings(assumptions)
-    totals = aggregate(project, equipment, inputs)
+def cashflow_model(totals, inputs):
     fixed = totals["fixed"]
     working = totals["working"]
     operating = totals["opex"]
     avoided = totals["avoided"]
-    revenue = totals["revenue"]
-    products = project["materials"].get("products", [])
     years = inputs["plant_life"]
     construction = inputs["construction_years"]
     discount = inputs["discount_rate"] / 100
@@ -155,9 +154,19 @@ def analyze(project, equipment, assumptions):
                              discounted=cash / (1 + discount) ** year, cumulative=cumulative))
         return rows
 
-    def npv(rows):
-        return sum(row["discounted"] for row in rows)
+    return cashflows
 
+
+def net_present_value(rows):
+    return sum(row["discounted"] for row in rows)
+
+
+def analyze(project, equipment, assumptions):
+    inputs = settings(assumptions)
+    totals = aggregate(project, equipment, inputs)
+    revenue = totals["revenue"]
+    products = project["materials"].get("products", [])
+    cashflows = cashflow_model(totals, inputs)
     rows = cashflows(revenue)
     flows = [row["cash"] for row in rows]
     signs = [value > 0 for value in flows if value]
@@ -169,7 +178,7 @@ def analyze(project, equipment, assumptions):
         other_revenue = revenue - primary["quantity"] * primary["price"]
 
         def value_at_price(price):
-            return npv(cashflows(other_revenue + primary["quantity"] * price))
+            return net_present_value(cashflows(other_revenue + primary["quantity"] * price))
 
         low, high = 0.0, max(1.0, primary["price"])
         while value_at_price(high) < 0 and high < 1e30:
@@ -183,7 +192,7 @@ def analyze(project, equipment, assumptions):
                     high = midpoint
             msp = (low + high) / 2
 
-    return dict(totals, rows=rows, npv=npv(rows),
+    return dict(totals, rows=rows, npv=net_present_value(rows),
                 irr=internal_rate if internal_rate is not None and math.isfinite(internal_rate) else None,
                 payback=payback(flows), discounted_payback=payback([row["discounted"] for row in rows]),
                 msp=msp, msp_product=products[0]["name"] if products else None)

@@ -1,6 +1,6 @@
 # SAMAVESH
 
-This branch starts at original GitHub revision `590a76bbd6bd726ed7de03780abd89b3ace46905`, the recorded `origin/master` tip and the common ancestor of the Sprint 4 checkout. It keeps the original homepage, equipment selection and all 18 equipment forms. The original Net CAPEX page now opens Final Plant Analysis.
+The frontend follows the deployed SAMAVESH site and GitHub revision `59e3126982d41d4232c16c3992a47cd46c95aa0c`, including the homepage, equipment selection, original form sections, Net CapEx navigation, and light/dark theme.
 
 ## Run locally on Windows
 
@@ -12,13 +12,60 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1 --port 5000
 ```
 
-Open [SAMAVESH locally](http://127.0.0.1:5000). Use **Start Analysis** to create or open a project. Enter the plant and material information, calculate and save equipment, and open **Final Plant Analysis** to run the DCF and download the saved HTML report. The report can also be printed to PDF. Use the equipment list to edit or remove saved items. Earlier report snapshots remain available under **Saved reports**.
+Open [SAMAVESH locally](http://127.0.0.1:5000). Use **Start Analysis** to create or open a project, then follow the existing screens through **See Results** and **Proceed to Net CapEx**. Select a cost basis in CAPEX and the applicable energy treatment in OPEX. Additional inputs appear in those panels when relevant. A priced material or product requires its annual mass. Enter zero for an unused stream.
+
+**See Results** shows the equipment cost and annual operating details. Save the equipment from that page. Under **Net CapEx**, calculate and save the plant report to view its economic summary, cash-flow schedule and six interactive charts. The downloaded HTML report includes the charts and can be opened offline. The equipment forms' **Financial Analysis** inputs set plant-wide assumptions when the equipment is saved. The default currency is USD and the default operating schedule is 8,000 hours per year.
 
 ## Database and local sessions
 
-SQLite creates its directory and schema on the first project-related request. The default database is `instance/projects.sqlite3`. It stores project details, equipment inputs and results, and final report snapshots. Set `SAMAVESH_DB` before launch to use a different database, such as a disposable validation database.
+For local use without Supabase settings, SQLite creates its directory and schema on the first project-related request. The default database is `instance/projects.sqlite3`. It stores project details, equipment inputs and results, and final report snapshots. Set `SAMAVESH_DB` before launch to use a different local database, such as a disposable validation database.
 
 The application generates a session key at startup. To retain browser sessions across restarts or share sessions across workers, set `SAMAVESH_SECRET_KEY` to a strong random value through your local environment. Existing projects can always be reopened from SQLite after restarting the app. Keep session keys and databases outside version control.
+
+## Supabase on Render
+
+On Render, Flask saves project details, materials, equipment inputs and outputs, and report revisions directly to Supabase Postgres. The app requires Supabase sign-in for project pages and scopes access to the authenticated account. The designated admin can review all projects and saved reports at `/admin/projects`. Browsing that dashboard does not change the active project or edit anyone's records. Hosted equipment previews use the browser's Print dialog. The simulated print-approval mailbox is available only when running locally without Supabase.
+
+### Prepare Supabase
+
+1. In the Supabase SQL Editor, run [deploy/supabase.sql](deploy/supabase.sql) as the project database owner. Run it for a fresh setup or an existing SAMAVESH database. It preserves saved rows, enables row-level security (RLS) on all three tables, and reapplies its policies and grants in one transaction. Keep the `samavesh` schema out of the Data API's exposed schemas.
+2. For a new installation, enable password login for the restricted role. From a trusted `psql` session connected as the database owner, run `ALTER ROLE samavesh_app LOGIN;` and then `\password samavesh_app`. Use a unique random password. An existing `samavesh_app` login can keep its password. The runtime role should have neither table ownership nor `BYPASSRLS`. [Supabase psql connection guide](https://supabase.com/docs/guides/database/psql)
+3. In **Authentication → Users**, create a confirmed email/password account for each approved user and the designated administrator. Copy the designated administrator's **User UID** into `SAMAVESH_ADMIN_USER_ID`. Use **Authentication → Sign In / Providers** to turn off public sign-ups for a lab-only rollout. [Supabase Auth settings](https://supabase.com/docs/guides/auth/general-configuration)
+4. In Supabase **Connect → Session pooler**, copy the host, port and database. Set the username to `samavesh_app.PROJECT_REF` and use that role's password. URL-encode reserved characters in the password. Use `sslmode=verify-full` with a trusted CA. See the Render connection example below. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+### Database permissions and project isolation
+
+| Table | SQL grants and RLS policies for `samavesh_app` |
+| --- | --- |
+| `projects` | SELECT, INSERT, UPDATE |
+| `equipment` | SELECT, INSERT, UPDATE, DELETE |
+| `reports` | SELECT, INSERT |
+
+The schema and tables are private to the server. The migration revokes access from `PUBLIC` and from the Supabase API roles `anon` and `authenticated` where present. Flask authenticates requests through Supabase Auth and scopes regular project, equipment and report access to the signed-in owner. The single admin's UUID permits read-only cross-account access through the admin routes. The shared database role can access all rows for the listed operations, so its connection string belongs only in the server environment.
+
+If a save reports `new row violates row-level security policy for table "projects"`, check that the connection uses `samavesh_app`, rerun the migration, and inspect the table's configured policies. The migration refreshes its named policies and keeps any separately named policies, including custom restrictive policies.
+
+### Configure the Render service
+
+Set the following in the service's **Environment** settings. Keep secrets in Render and out of GitHub.
+
+| Setting | Value |
+| --- | --- |
+| `SUPABASE_URL` | Supabase Project URL, for example `https://PROJECT_REF.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | The project's `sb_publishable_…` key for Supabase Auth |
+| `SAMAVESH_POSTGRES_DSN` | The TLS-verified session pooler URI for `samavesh_app` |
+| `SAMAVESH_SECRET_KEY` | A persistent, random Flask secret. Generate it once with `python -c "import secrets; print(secrets.token_hex(32))"`. |
+| `SAMAVESH_ADMIN_USER_ID` | One Supabase Auth User UID for the administrator. Leave empty to disable the dashboard. |
+
+Download the CA certificate from Supabase **Database Settings → SSL Configuration** and add it to Render **Environment → Secret Files** as `supabase-ca.crt`. Use the host shown in the Session pooler dialog. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement) · [Render environment settings](https://render.com/docs/configure-environment-variables)
+
+```text
+postgresql://samavesh_app.PROJECT_REF:ROLE_PASSWORD@POOLER_HOST:5432/postgres?sslmode=verify-full&sslrootcert=/etc/secrets/supabase-ca.crt
+```
+
+When ready to deploy, have Render build the reviewed feature-branch commit. Sign in at `/sign-in` with regular and admin accounts. Save a demo project and plant report, then reopen them after a service restart. Verify that the regular account lists only its own projects and the admin can view both accounts' reports from **Admin projects**.
+
+Existing SQLite projects remain in their local file. A transfer to Supabase requires a separate import that assigns each project to an Auth user. The Supabase connection does not include or enable Chapter 16 coefficient data.
 
 ## Costing configuration
 
@@ -43,3 +90,5 @@ The file contains equipment categories keyed by route name, each with a `selecto
 The browser check launches two local servers, creates a disposable validation database, exercises all 18 forms, reopens a project after restart, checks edit and remove behavior, downloads reports and runs the literature comparisons. The complete browser check and coefficient-dependent pytest cases require the authorized file. Pytest skips those cases when the file is absent and still tests the manual costing and reporting workflow.
 
 See [costing coverage and literature validation](validation/RESULTS.md) and the [benchmark inputs](validation/lundberg-2018.json).
+
+For the hosted persistence and permissions test, set `SAMAVESH_TEST_POSTGRES_DSN` to a disposable Postgres instance on localhost. Use an account allowed to create schemas and roles. The test expects the `samavesh` schema to be absent and creates it from the same migration used in Supabase.

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Professor Approval Portal | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <style>
     .approval-container {
@@ -134,5 +135,6 @@
       <small>&copy; 2026 The PSI Lab, IIT Kharagpur. All Rights Reserved.</small>
     </div>
   </div>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </body>
 </html>

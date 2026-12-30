@@ -2,13 +2,7 @@
 <input type="hidden" name="project_record_id" value="{{ active.id if active else '' }}">
 <input type="hidden" name="item_id" value="{{ form_values.get('item_id', '') }}">
 <input type="hidden" name="item_revision" value="{{ form_values.get('item_revision', '') }}">
-{% if not chapter_configured %}
-<p>Chapter 16 costing requires an authorized local coefficient file. Manual and vendor costs are available.</p>
-{% endif %}
   <div class="grid-3">
-    <label class="field"><span class="field-label">Equipment tag</span> <input name="tag_id" required maxlength="100"></label>
-    <label class="field"><span class="field-label">Equipment name</span> <input name="equipment_name"></label>
-    <label class="field"><span class="field-label">Quantity</span> <input name="quantity" type="number" min="1" max="100000" value="1" required></label>
     <label class="field"><span class="field-label">Cost basis</span>
       <select name="cost_basis">
         <option value="manual">Manual or vendor purchase cost</option>
@@ -70,3 +64,14 @@
     <label class="field" data-cost-basis="chapter16"><span class="field-label">Autoclave design pressure (psig)</span> <input name="design_pressure_psig" type="number" min="0" step="any"></label>
     {% endif %}
   </div>
+{% if not chapter_configured %}
+<p>Chapter 16 costing requires an authorized local coefficient file. Manual and vendor costs are available.</p>
+{% endif %}
+<details class="form-options" {% if error or form_values.get('item_id') %}open{% endif %}>
+  <summary>Equipment identification and quantity</summary>
+  <div class="grid-3">
+    <label class="field"><span class="field-label">Equipment tag</span> <input name="tag_id" maxlength="100" placeholder="Generated if blank"></label>
+    <label class="field"><span class="field-label">Equipment name</span> <input name="equipment_name"></label>
+    <label class="field"><span class="field-label">Quantity</span> <input name="quantity" type="number" min="1" max="100000" value="1" required></label>
+  </div>
+</details>

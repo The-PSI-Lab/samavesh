@@ -4,11 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Plant Specifications | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <nav class="top-bar">
     <a href="{{ url_for('landing') }}" class="back-link">← Home</a>    <span class="top-title">Plant Specifications</span>
+    {% if hosted_auth %}
+    {% if hosted_admin %}<a class="back-link" href="{{ url_for('admin_projects') }}">Admin projects</a>{% endif %}
+    <form method="post" action="{{ url_for('sign_out') }}">
+      <input type="hidden" name="project_token" value="{{ project_token }}">
+      <button class="btn-ghost-sm" type="submit">Sign out</button>
+    </form>
+    {% endif %}
   </nav>
 
   <main class="container">
@@ -16,16 +24,6 @@
     <p class="page-subtitle">Enter the basic project details before proceeding to equipment analysis</p>
 
     {% if error %}<p role="alert" class="panel">{{ error }}</p>{% endif %}
-    {% if projects %}
-    <div class="panel"><h3>Open a saved project</h3>
-      {% for saved in projects %}
-      <form method="post" action="{{ url_for('open_project', project_id=saved.id) }}">
-        <input type="hidden" name="project_token" value="{{ project_token }}">
-        <button class="btn-ghost" type="submit">{{ saved.code }} · {{ saved.specs.project_name }}</button>
-      </form>
-      {% endfor %}
-    </div>
-    {% endif %}
     <form action="{{ url_for('plant_specs') }}" method="POST" class="analysis-form">
       <input type="hidden" name="project_token" value="{{ project_token }}">
       <div class="panel">
@@ -54,19 +52,32 @@
             <textarea name="project_desc" rows="4" placeholder="Describe your project in up to 200 words..." onkeydown="return limitWords(this, 200)">{{ data.get("project_desc", "") }}</textarea>
           </div>
         </div>
-      </div>
-
-      <div class="panel"><div class="grid-3">
+        <details class="form-options" {% if error %}open{% endif %}>
+          <summary>Costing details</summary>
+          <div class="grid-3">
         <label class="field"><span class="field-label">Project name</span> <input name="project_name" value="{{ data.get('project_name', '') }}"></label>
         <label class="field"><span class="field-label">Plant location</span> <input name="plant_location" value="{{ data.get('plant_location', '') }}"></label>
         <label class="field"><span class="field-label">Currency</span> <select name="currency">{% for code in currencies %}<option {% if data.get('currency', 'USD') == code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select></label>
-        <label class="field"><span class="field-label">Cost year</span> <input name="cost_year" type="number" min="1900" max="2200" value="{{ data.get('cost_year', '') }}" required></label>
-        <label class="field"><span class="field-label">Annual operating hours</span> <input name="operating_hours" type="number" min="0" max="8784" step="any" value="{{ data.get('operating_hours', '') }}" required></label>
+        <label class="field"><span class="field-label">Cost year</span> <input name="cost_year" type="number" min="1900" max="2200" value="{{ data.get('cost_year', '') }}"></label>
+        <label class="field"><span class="field-label">Annual operating hours</span> <input name="operating_hours" type="number" min="0" max="8784" step="any" value="{{ data.get('operating_hours', '') }}" placeholder="8000"></label>
         <label class="field"><span class="field-label">Electricity tariff (project currency per kWh)</span> <input name="electricity_tariff" type="number" min="0" step="any" value="{{ data.get('electricity_tariff', '') }}"></label>
         <label class="field"><span class="field-label">Project currency per USD for Chapter 16 costs</span> <input name="usd_exchange_rate" type="number" min="0" step="any" value="{{ data.get('usd_exchange_rate', '') }}"></label>
-      </div></div>
+          </div>
+        </details>
+      </div>
       <button type="submit" class="btn-run">Save & Proceed →</button>
     </form>
+    {% if projects %}
+    <details class="panel form-options">
+      <summary>Open a saved project</summary>
+      {% for saved in projects %}
+      <form method="post" action="{{ url_for('open_project', project_id=saved.id) }}">
+        <input type="hidden" name="project_token" value="{{ project_token }}">
+        <button class="btn-ghost" type="submit">{{ saved.code }} · {{ saved.specs.project_name }}</button>
+      </form>
+      {% endfor %}
+    </details>
+    {% endif %}
   </main>
 
   <footer class="page-footer">    <small>&copy; 2026 The PSI Lab, IIT Kharagpur</small>
@@ -80,5 +91,6 @@
       }
     }
   </script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </body>
 </html>

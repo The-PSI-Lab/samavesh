@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin projects{% endblock %} | S.A.M.A.V.E.S.H.</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+  <nav class="top-bar">
+    {% block navigation %}
+    <a class="back-link" href="{{ url_for('plant_specs') }}">← My projects</a>
+    <a class="back-link" href="{{ url_for('admin_projects') }}">Admin projects</a>
+    {% endblock %}
+  </nav>
+  <main class="container">{% block content %}{% endblock %}</main>
+</body>
+</html>

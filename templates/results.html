@@ -3,14 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Equipment Costs | S.A.M.A.V.E.S.H.</title>
+  <title>Validation</title>
   {% include 'report_style.html' %}
 </head>
 <body><main class="page">
   {% include 'report_header.html' %}
-  <div class="rpt-info">{{ project_id }} · {{ result.tag }} · {{ data.get('equipment_name') or result.label }} × {{ result.quantity }}</div>
+  <div class="rpt-info">
+    <div class="row"><span><strong>Project ID</strong> {{ project_id }}</span> <span><strong>Tag ID</strong> {{ result.tag }}</span></div>
+    <div class="row"><span><strong>Equipment</strong> {{ data.get('equipment_name') or result.label }} × {{ result.quantity }}</span> <span><strong>Currency</strong> {{ result.currency }}</span></div>
+  </div>
   {% include 'equipment_cost_summary.html' %}
   <div class="actions">
+    {% if hosted_auth %}
+    <button type="button" class="btn" onclick="window.print()">PDF / Print</button>
+    {% else %}
+    <button type="button" class="btn" onclick="showPrintModal()">PDF / Print</button>
+    {% endif %}
+    <a href="{{ url_for('equipment') }}" class="btn">+ Add Equipment</a>
+    <a href="{{ url_for('net_capex') }}" class="btn">Net CapEx</a>
     <form method="post" action="{{ url_for(endpoint) }}">
       <input type="hidden" name="project_token" value="{{ project_token }}">
       <input type="hidden" name="project_record_id" value="{{ record_id }}">
@@ -21,8 +31,8 @@
       {% endfor %}
       <button class="btn" name="save_equipment" value="yes">Save Equipment</button>
     </form>
-    <a href="{{ url_for('equipment') }}" class="btn">Add Another Equipment</a>
-    <a href="{{ url_for('net_capex') }}" class="btn">Final Plant Analysis</a>
   </div>
-</main></body>
+</main>
+{% if not hosted_auth %}{% include 'print_authorization.html' %}{% endif %}
+</body>
 </html>

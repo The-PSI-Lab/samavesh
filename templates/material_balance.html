@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Material Balance | S.A.M.A.V.E.S.H.</title>
+  <script>(function(){var t=null;try{t=localStorage.getItem('samavesh-theme')}catch(e){}if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -18,15 +19,15 @@
     {% if error %}<p class="panel" role="alert">{{ error }}</p>{% endif %}
     <form action="{{ url_for('material_balance') }}" method="POST" class="analysis-form" id="mb-form">
       <input type="hidden" name="project_token" value="{{ project_token }}">
-      <input type="hidden" name="project_record_id" value="{{ active.id }}">
+      <input type="hidden" name="project_record_id" value="{{ active.id if active else '' }}">
       <div class="panel">
         <div class="panel-head"><span class="panel-tag">F</span><h3>Feedstocks</h3></div>
         <div id="feed-list">
           {% for row in (feedstocks|default([]) or [{}]) %}
           <div class="grid-3 feed-row">
             <div class="field"><label>Chemical Name</label><input type="text" name="feed_name[]" value="{{ row.name }}" placeholder="e.g. Methanol"></div>
-            <div class="field"><label>Unit price ({{ active.specs.currency }}/kg)</label><input type="number" step="any" name="feed_cost[]" value="{{ row.price }}" placeholder="0.00"></div>
-            <div class="field"><label>Annual mass (kg)</label><input type="number" min="0" step="any" name="feed_quantity[]" value="{{ row.quantity if row is defined else '' }}"></div>
+            <div class="field"><label>Cost ({{ active.specs.currency if active else 'USD' }}/kg)</label><input type="number" step="any" name="feed_cost[]" value="{{ row.price }}" placeholder="0.00"></div>
+            {% if active %}<details class="form-options"><summary>Annual mass for Net CapEx (kg)</summary><label class="field"><span class="field-label">Annual mass (kg)</span> <input type="number" min="0" step="any" name="feed_quantity[]" value="{{ row.quantity if row is defined else '' }}"></label></details>{% endif %}
             <div class="field" style="justify-content: flex-end;"><button type="button" class="btn-ghost-sm" onclick="this.parentElement.parentElement.remove()">Remove</button></div>
           </div>
           {% endfor %}
@@ -40,8 +41,8 @@
           {% for row in (products|default([]) or [{}]) %}
           <div class="grid-3 prod-row">
             <div class="field"><label>Chemical Name</label><input type="text" name="prod_name[]" value="{{ row.name }}" placeholder="e.g. Formalin"></div>
-            <div class="field"><label>Unit price ({{ active.specs.currency }}/kg)</label><input type="number" step="any" name="prod_cost[]" value="{{ row.price }}" placeholder="0.00"></div>
-            <div class="field"><label>Annual mass (kg)</label><input type="number" min="0" step="any" name="prod_quantity[]" value="{{ row.quantity if row is defined else '' }}"></div>
+            <div class="field"><label>Cost ({{ active.specs.currency if active else 'USD' }}/kg)</label><input type="number" step="any" name="prod_cost[]" value="{{ row.price }}" placeholder="0.00"></div>
+            {% if active %}<details class="form-options"><summary>Annual mass for Net CapEx (kg)</summary><label class="field"><span class="field-label">Annual mass (kg)</span> <input type="number" min="0" step="any" name="prod_quantity[]" value="{{ row.quantity if row is defined else '' }}"></label></details>{% endif %}
             <div class="field" style="justify-content: flex-end;"><button type="button" class="btn-ghost-sm" onclick="this.parentElement.parentElement.remove()">Remove</button></div>
           </div>
           {% endfor %}
@@ -62,8 +63,8 @@
       div.className = "grid-3 feed-row";
       div.innerHTML = `
         <div class="field"><label>Chemical Name</label><input type="text" name="feed_name[]" placeholder="e.g. Methanol"></div>
-        <div class="field"><label>Unit price ({{ active.specs.currency }}/kg)</label><input type="number" step="any" name="feed_cost[]" placeholder="0.00"></div>
-            <div class="field"><label>Annual mass (kg)</label><input type="number" min="0" step="any" name="feed_quantity[]" value="{{ row.quantity if row is defined else '' }}"></div>
+        <div class="field"><label>Cost ({{ active.specs.currency if active else 'USD' }}/kg)</label><input type="number" step="any" name="feed_cost[]" placeholder="0.00"></div>
+            {% if active %}<details class="form-options"><summary>Annual mass for Net CapEx (kg)</summary><label class="field"><span class="field-label">Annual mass (kg)</span> <input type="number" min="0" step="any" name="feed_quantity[]" value="{{ row.quantity if row is defined else '' }}"></label></details>{% endif %}
         <div class="field" style="justify-content: flex-end;"><button type="button" class="btn-ghost-sm" onclick="this.parentElement.parentElement.remove()">Remove</button></div>`;
       document.getElementById("feed-list").appendChild(div);
     }
@@ -73,11 +74,12 @@
       div.className = "grid-3 prod-row";
       div.innerHTML = `
         <div class="field"><label>Chemical Name</label><input type="text" name="prod_name[]" placeholder="e.g. Formalin"></div>
-        <div class="field"><label>Unit price ({{ active.specs.currency }}/kg)</label><input type="number" step="any" name="prod_cost[]" placeholder="0.00"></div>
-            <div class="field"><label>Annual mass (kg)</label><input type="number" min="0" step="any" name="prod_quantity[]" value="{{ row.quantity if row is defined else '' }}"></div>
+        <div class="field"><label>Cost ({{ active.specs.currency if active else 'USD' }}/kg)</label><input type="number" step="any" name="prod_cost[]" placeholder="0.00"></div>
+            {% if active %}<details class="form-options"><summary>Annual mass for Net CapEx (kg)</summary><label class="field"><span class="field-label">Annual mass (kg)</span> <input type="number" min="0" step="any" name="prod_quantity[]" value="{{ row.quantity if row is defined else '' }}"></label></details>{% endif %}
         <div class="field" style="justify-content: flex-end;"><button type="button" class="btn-ghost-sm" onclick="this.parentElement.parentElement.remove()">Remove</button></div>`;
       document.getElementById("prod-list").appendChild(div);
     }
   </script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </body>
 </html>
